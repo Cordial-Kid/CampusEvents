@@ -165,7 +165,12 @@ public final class EventEditorFragment extends Fragment implements com.example.c
     private void submit() {
         if (model.saving) return;
         captureDraft();
+        for (EditText field : fields) field.setError(null);
+        for (int index : new int[]{0, 1, 2, 8}) {
+            if (text(index).isEmpty()) { timeError(index, "此项为必填，请填写后保存"); fields[index].requestFocus(); return; }
+        }
         try {
+            if (Integer.parseInt(text(7)) <= 0) { timeError(7, "活动名额必须大于 0"); fields[7].requestFocus(); return; }
             long start = parseTime(text(4), model.originalStart);
             long end = parseTime(text(5), model.originalEnd);
             long deadline = parseTime(text(6), model.originalDeadline);
@@ -179,8 +184,8 @@ public final class EventEditorFragment extends Fragment implements com.example.c
             model.save(eventId == 0 ? admin.create(input) : admin.update(eventId, model.expectedVersion, input));
         } catch (IllegalArgumentException exception) {
             afterSave = null;
-            fields[7].setError("请输入有效的名额整数");
-            status.setText("请输入有效的名额整数");
+            timeError(7, "请输入有效的名额整数");
+            fields[7].requestFocus();
         }
     }
 

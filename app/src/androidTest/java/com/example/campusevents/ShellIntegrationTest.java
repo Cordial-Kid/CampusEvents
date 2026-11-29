@@ -98,10 +98,27 @@ public final class ShellIntegrationTest {
         onView(withId(R.id.shell_back)).perform(click());
         onView(androidx.test.espresso.matcher.ViewMatchers.withText("尚未保存的修改")).check(matches(isDisplayed()));
         onView(androidx.test.espresso.matcher.ViewMatchers.withText("继续编辑")).perform(click());
-        onView(withId(R.id.shell_events)).perform(click());
+        onView(withId(R.id.shell_back)).perform(click());
         onView(androidx.test.espresso.matcher.ViewMatchers.withText("尚未保存的修改")).check(matches(isDisplayed()));
         onView(androidx.test.espresso.matcher.ViewMatchers.withText("放弃修改")).perform(click());
         waitForActivity("Editor did not close", a -> a.findViewById(com.example.campusevents.event.R.id.event_input_title) == null);
+    }
+
+    @Test public void editorSaveStaysVisibleInLandscapeAndWithKeyboard() throws Exception {
+        await(graph.platform.sessionApi().switchDemoUser(1));
+        waitForActivity("Admin missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
+        scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
+        waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_save) != null);
+        onView(withId(com.example.campusevents.event.R.id.event_save)).check(matches(isDisplayed()));
+        scenario.onActivity(a -> {
+            assertEquals(View.GONE, a.findViewById(R.id.shell_navigation).getVisibility());
+            a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE);
+        });
+        waitForActivity("Landscape not applied", a -> a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE);
+        onView(withId(com.example.campusevents.event.R.id.event_input_title)).perform(click());
+        onView(withId(com.example.campusevents.event.R.id.event_save)).check(matches(isDisplayed()));
+        androidx.test.espresso.Espresso.closeSoftKeyboard();
+        scenario.onActivity(a -> a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
     }
 
     @After public void restoreDemoData() throws Exception {

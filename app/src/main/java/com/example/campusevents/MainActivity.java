@@ -49,10 +49,18 @@ public final class MainActivity extends AppCompatActivity {
         systemBars.setAppearanceLightNavigationBars(lightTheme);
         int contentPadding = Math.round(12 * getResources().getDisplayMetrics().density);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.shell_main), (v, insets) -> {
-            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
             v.setPadding(bars.left + contentPadding, bars.top + contentPadding,
                     bars.right + contentPadding, bars.bottom + contentPadding);
             return insets;
+        });
+        findViewById(R.id.shell_main).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            View content = findViewById(R.id.shell_content);
+            int width = Math.min(r - l - v.getPaddingLeft() - v.getPaddingRight(), Math.round(720 * getResources().getDisplayMetrics().density));
+            if (width > 0 && content.getLayoutParams().width != width) {
+                content.getLayoutParams().width = width;
+                content.requestLayout();
+            }
         });
         if (savedState != null) {
             restoredEpoch = savedState.getLong("screenEpoch", -1);
@@ -180,7 +188,13 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void updateBackButton() {
-        findViewById(R.id.shell_back).setVisibility(getSupportFragmentManager().getBackStackEntryCount() > 0 ? View.VISIBLE : View.GONE);
+        int count = getSupportFragmentManager().getBackStackEntryCount();
+        findViewById(R.id.shell_back).setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+        String screen = count > 0 ? getSupportFragmentManager().getBackStackEntryAt(count - 1).getName() : "";
+        boolean editing = "ADMIN_CREATE".equals(screen) || "ADMIN_EDIT".equals(screen);
+        findViewById(R.id.shell_navigation).setVisibility(editing ? View.GONE : View.VISIBLE);
+        findViewById(R.id.shell_identity).setVisibility(editing ? View.GONE : View.VISIBLE);
+        ((TextView) findViewById(R.id.shell_heading)).setText(editing ? ("ADMIN_CREATE".equals(screen) ? "新增活动" : "编辑活动") : getString(R.string.shell_title));
     }
 
     private void requestLeave(Runnable proceed) {
@@ -220,7 +234,9 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void status(String message) {
-        ((TextView) findViewById(R.id.shell_session_status)).setText(message);
+        TextView statusView = findViewById(R.id.shell_session_status);
+        statusView.setText(message);
+        statusView.setVisibility(message.startsWith("当前身份") ? View.GONE : View.VISIBLE);
     }
 
     @Override protected void onNewIntent(Intent intent) {

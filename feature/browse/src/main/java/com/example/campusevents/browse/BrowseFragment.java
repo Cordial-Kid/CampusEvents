@@ -68,6 +68,15 @@ public final class BrowseFragment extends Fragment {
         this.navigator = navigator;
     }
 
+    @Override public android.view.View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup parent, Bundle state) {
+        android.view.View content = super.onCreateView(inflater, parent, state);
+        if (getArguments() != null && getArguments().getLong(com.example.campusevents.platform.ui.RouteArgs.EVENT_ID, 0) > 0) return content;
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.setFillViewport(true);
+        scroll.addView(content, new android.widget.ScrollView.LayoutParams(-1, -2));
+        return scroll;
+    }
+
     @Override public void onViewCreated(View view, Bundle state) {
         eventId = RouteArgs.fromBundle(getArguments()).eventId;
         model = new ViewModelProvider(this, new ViewModelProvider.Factory() {

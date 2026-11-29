@@ -24,6 +24,15 @@ public final class RegistrationFragment extends Fragment {
     public RegistrationFragment(RegistrationApi api,AttendanceApi attendanceApi,DataInvalidation invalidation,Navigator navigator) {
         super(R.layout.reg_content);this.api=api;this.attendanceApi=attendanceApi;this.invalidation=invalidation;this.navigator=navigator;
     }
+    @Override public android.view.View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup parent, Bundle state) {
+        android.view.View content = super.onCreateView(inflater, parent, state);
+        if (getArguments() != null && getArguments().getLong(com.example.campusevents.platform.ui.RouteArgs.EVENT_ID, 0) > 0) return content;
+        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
+        scroll.setFillViewport(true);
+        scroll.addView(content, new android.widget.ScrollView.LayoutParams(-1, -2));
+        return scroll;
+    }
+
     @Override public void onViewCreated(View view,Bundle state) {
         eventId=RouteArgs.fromBundle(getArguments()).eventId;
         model=new ViewModelProvider(this,new ViewModelProvider.Factory() {

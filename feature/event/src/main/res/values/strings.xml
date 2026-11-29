@@ -13,7 +13,7 @@
     <string name="event_capacity_hint">活动名额（正整数）</string>
     <string name="event_source_name_hint">来源说明（必填）</string>
     <string name="event_source_url_hint">来源链接（官方来源必填）</string>
-    <string name="event_time_hint">时间统一使用北京时间，格式为 yyyy-MM-dd HH:mm。官方来源选择 OFFICIAL，课程演示或人工录入选择 MANUAL。</string>
+    <string name="event_time_hint">点击时间选择日期和时刻，统一使用北京时间。请选择活动分类和来源类型。</string>
     <string name="event_save">保存活动</string>
     <string name="event_edit">编辑</string>
     <string name="event_open_detail">查看详情</string>

@@ -11,6 +11,7 @@ import com.example.campusevents.contract.event.EventRecord;
 
 public final class EventEditorViewModel extends ViewModel {
     Bundle draft;
+    Bundle baseline;
     long expectedVersion;
     long originalStart;
     long originalEnd;

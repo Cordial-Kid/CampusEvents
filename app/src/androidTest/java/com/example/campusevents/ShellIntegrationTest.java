@@ -77,6 +77,33 @@ public final class ShellIntegrationTest {
         });
     }
 
+    @Test public void editorGuardsNavigationAndRestoresDraft() throws Exception {
+        await(graph.platform.sessionApi().switchDemoUser(1));
+        waitForActivity("Administrator session missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
+        scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
+        waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_input_title) != null);
+        scenario.onActivity(a -> {
+            assertEquals(View.VISIBLE, a.findViewById(R.id.shell_back).getVisibility());
+            ((android.widget.EditText) a.findViewById(com.example.campusevents.event.R.id.event_input_title)).setText("未保存草稿");
+            Spinner category = a.findViewById(com.example.campusevents.event.R.id.event_category_choice);
+            assertEquals("科技", category.getSelectedItem().toString());
+            Spinner source = a.findViewById(com.example.campusevents.event.R.id.event_input_source_type);
+            assertEquals("人工录入", source.getSelectedItem().toString());
+        });
+        scenario.recreate();
+        waitForActivity("Draft missing after recreation", a -> {
+            TextView title = a.findViewById(com.example.campusevents.event.R.id.event_input_title);
+            return title != null && "未保存草稿".contentEquals(title.getText());
+        });
+        onView(withId(R.id.shell_back)).perform(click());
+        onView(androidx.test.espresso.matcher.ViewMatchers.withText("尚未保存的修改")).check(matches(isDisplayed()));
+        onView(androidx.test.espresso.matcher.ViewMatchers.withText("继续编辑")).perform(click());
+        onView(withId(R.id.shell_events)).perform(click());
+        onView(androidx.test.espresso.matcher.ViewMatchers.withText("尚未保存的修改")).check(matches(isDisplayed()));
+        onView(androidx.test.espresso.matcher.ViewMatchers.withText("放弃修改")).perform(click());
+        waitForActivity("Editor did not close", a -> a.findViewById(com.example.campusevents.event.R.id.event_input_title) == null);
+    }
+
     @After public void restoreDemoData() throws Exception {
         if (scenario != null) scenario.close();
         if (graph == null) return;

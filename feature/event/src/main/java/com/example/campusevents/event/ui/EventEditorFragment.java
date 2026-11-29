@@ -30,7 +30,7 @@ import java.util.Date;
 import java.util.Locale;
 import java.util.TimeZone;
 
-public final class EventEditorFragment extends Fragment {
+public final class EventEditorFragment extends Fragment implements com.example.campusevents.platform.ui.NavigationGuard {
     private static final String[] FIELD_KEYS = {"title", "description", "location", "category", "start", "end", "deadline", "capacity", "sourceName", "sourceUrl"};
     private static final int[] FIELD_IDS = {R.id.event_input_title, R.id.event_input_description,
             R.id.event_input_location, R.id.event_input_category, R.id.event_input_start, R.id.event_input_end,
@@ -42,6 +42,12 @@ public final class EventEditorFragment extends Fragment {
     private EventEditorViewModel model;
     private EditText[] fields;
     private Spinner sourceType;
+    private Spinner category;
+    private final java.util.List<String> categoryCodes = new java.util.ArrayList<>(java.util.Arrays.asList("TECH", "SPORT", "ACADEMIC"));
+    private Runnable afterSave;
+    private android.app.Dialog picker;
+    private boolean leaving;
+
     private Button save;
     private TextView status;
     private CallHandle loadCall;
@@ -71,6 +77,7 @@ public final class EventEditorFragment extends Fragment {
         model = new ViewModelProvider(this).get(EventEditorViewModel.class);
         if (state != null && model.draft == null) {
             model.draft = state.getBundle("eventDraft");
+            model.baseline = state.getBundle("eventBaseline");
             model.expectedVersion = state.getLong("eventVersion");
             model.originalStart = state.getLong("eventOriginalStart");
             model.originalEnd = state.getLong("eventOriginalEnd");
@@ -84,7 +91,14 @@ public final class EventEditorFragment extends Fragment {
         fields = new EditText[FIELD_IDS.length];
         for (int i = 0; i < fields.length; i++) fields[i] = view.findViewById(FIELD_IDS[i]);
         sourceType = view.findViewById(R.id.event_input_source_type);
-        sourceType.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, SourceType.values()));
+        sourceType.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, new String[]{"官方发布", "人工录入"}));
+        category = view.findViewById(R.id.event_category_choice);
+        configureCategory();
+        for (int i = 4; i <= 6; i++) {
+            final int index = i;
+            fields[i].setFocusable(false);
+            fields[i].setOnClickListener(v -> chooseTime(index));
+        }
         save = view.findViewById(R.id.event_save);
         status = view.findViewById(R.id.event_editor_status);
         save.setOnClickListener(v -> submit());
@@ -115,6 +129,7 @@ public final class EventEditorFragment extends Fragment {
         fields[8].setText("管理员人工录入");
         sourceType.setSelection(SourceType.MANUAL.ordinal());
         captureDraft();
+        model.baseline = new Bundle(model.draft);
     }
 
     private void load() {
@@ -138,8 +153,10 @@ public final class EventEditorFragment extends Fragment {
                     format(event.startAt), format(event.endAt), format(event.registrationDeadline),
                     Integer.toString(event.capacity), event.sourceName, event.sourceUrl};
             for (int i = 0; i < fields.length; i++) fields[i].setText(values[i]);
+            selectCategory(event.category);
             sourceType.setSelection(event.sourceType.ordinal());
             captureDraft();
+            model.baseline = new Bundle(model.draft);
             save.setEnabled(true);
             status.setText("正在编辑版本 " + event.version);
         });
@@ -149,13 +166,21 @@ public final class EventEditorFragment extends Fragment {
         if (model.saving) return;
         captureDraft();
         try {
+            long start = parseTime(text(4), model.originalStart);
+            long end = parseTime(text(5), model.originalEnd);
+            long deadline = parseTime(text(6), model.originalDeadline);
+            if (start <= System.currentTimeMillis()) { timeError(4, "开始时间必须晚于当前时间"); return; }
+            if (end <= start) { timeError(5, "结束时间必须晚于开始时间"); return; }
+            if (deadline > start) { timeError(6, "报名截止时间不能晚于开始时间"); return; }
             EventInput input = new EventInput(text(0), text(1), text(2),
                     parseTime(text(4), model.originalStart), parseTime(text(5), model.originalEnd),
                     parseTime(text(6), model.originalDeadline), Integer.parseInt(text(7)), text(3),
-                    (SourceType) sourceType.getSelectedItem(), text(8), text(9));
+                    SourceType.values()[sourceType.getSelectedItemPosition()], text(8), text(9));
             model.save(eventId == 0 ? admin.create(input) : admin.update(eventId, model.expectedVersion, input));
         } catch (IllegalArgumentException exception) {
-            status.setText("请检查时间格式 yyyy-MM-dd HH:mm 和名额整数");
+            afterSave = null;
+            fields[7].setError("请输入有效的名额整数");
+            status.setText("请输入有效的名额整数");
         }
     }
 
@@ -164,16 +189,71 @@ public final class EventEditorFragment extends Fragment {
         save.setEnabled(!model.saving && (eventId == 0 || model.expectedVersion > 0));
         for (EditText field : fields) field.setEnabled(!model.saving);
         sourceType.setEnabled(!model.saving);
+        category.setEnabled(!model.saving);
         if (model.saving) status.setText("正在保存…");
         if (model.saveResult != null) {
             if (model.saveResult.success) {
                 model.saveResult = null;
-                navigator.back();
-            } else status.setText(model.saveResult.code + " · " + model.saveResult.message);
+                leaving = true;
+                if (afterSave != null) { Runnable next = afterSave; afterSave = null; next.run(); }
+                else navigator.back();
+            } else { afterSave = null; status.setText(model.saveResult.message); }
         }
     }
 
-    private String text(int index) { return fields[index].getText().toString().trim(); }
+    private void configureCategory() {
+        java.util.List<String> labels = new java.util.ArrayList<>(java.util.Arrays.asList("科技", "体育", "学术"));
+        for (int i = 3; i < categoryCodes.size(); i++) labels.add("原分类：" + categoryCodes.get(i));
+        category.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, labels));
+    }
+
+    private void selectCategory(String code) {
+        if (!categoryCodes.contains(code)) { categoryCodes.add(code); configureCategory(); }
+        category.setSelection(categoryCodes.indexOf(code));
+    }
+
+    private void timeError(int index, String message) {
+        fields[index].setError(message);
+        status.setText(message);
+        fields[index].requestRectangleOnScreen(new android.graphics.Rect(0, 0, fields[index].getWidth(), fields[index].getHeight()));
+        afterSave = null;
+    }
+
+    private void chooseTime(int index) {
+        java.util.Calendar selected = java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
+        try { selected.setTimeInMillis(parseTime(text(index), 0)); } catch (IllegalArgumentException ignored) { }
+        picker = new android.app.DatePickerDialog(requireContext(), (date, year, month, day) -> {
+            selected.set(year, month, day);
+            picker = new android.app.TimePickerDialog(requireContext(), (time, hour, minute) -> {
+                selected.set(java.util.Calendar.HOUR_OF_DAY, hour);
+                selected.set(java.util.Calendar.MINUTE, minute);
+                fields[index].setText(format(selected.getTimeInMillis()));
+                fields[index].setError(null);
+            }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true);
+            picker.show();
+        }, selected.get(java.util.Calendar.YEAR), selected.get(java.util.Calendar.MONTH), selected.get(java.util.Calendar.DAY_OF_MONTH));
+        picker.show();
+    }
+
+    @Override public void requestLeave(Runnable proceed) {
+        if (leaving || fields == null) { proceed.run(); return; }
+        if (model.saving) { status.setText("正在保存，请稍候"); return; }
+        captureDraft();
+        boolean dirty = false;
+        if (model.baseline != null) {
+            for (String key : FIELD_KEYS) dirty |= !java.util.Objects.equals(model.baseline.getString(key), model.draft.getString(key));
+            dirty |= model.baseline.getInt("sourceType") != model.draft.getInt("sourceType");
+        }
+        if (!dirty) { proceed.run(); return; }
+        if (activeDialog != null && activeDialog.isShowing()) return;
+        activeDialog = new AlertDialog.Builder(requireContext()).setTitle("尚未保存的修改")
+                .setMessage("保存活动后离开，还是放弃本次修改？继续编辑会保留当前草稿。")
+                .setPositiveButton("保存并离开", (dialog, which) -> { afterSave = proceed; submit(); })
+                .setNegativeButton("放弃修改", (dialog, which) -> { leaving = true; proceed.run(); })
+                .setNeutralButton("继续编辑", (dialog, which) -> { }).show();
+    }
+
+    private String text(int index) { if (index == 3) return categoryCodes.get(category.getSelectedItemPosition()); return fields[index].getText().toString().trim(); }
     private String format(long timestamp) { return dateFormat.format(new Date(timestamp)); }
 
     private long parseTime(String value, long original) {
@@ -189,6 +269,7 @@ public final class EventEditorFragment extends Fragment {
 
     private void captureDraft() {
         if (fields == null) return;
+        fields[3].setText(text(3));
         Bundle draft = new Bundle();
         for (int i = 0; i < fields.length; i++) draft.putString(FIELD_KEYS[i], fields[i].getText().toString());
         draft.putInt("sourceType", sourceType.getSelectedItemPosition());
@@ -197,6 +278,7 @@ public final class EventEditorFragment extends Fragment {
 
     private void restoreDraft() {
         for (int i = 0; i < fields.length; i++) fields[i].setText(model.draft.getString(FIELD_KEYS[i], ""));
+        selectCategory(model.draft.getString("category", "TECH"));
         sourceType.setSelection(model.draft.getInt("sourceType", SourceType.MANUAL.ordinal()));
     }
 
@@ -204,6 +286,7 @@ public final class EventEditorFragment extends Fragment {
         super.onSaveInstanceState(state);
         if (eventId == 0 || model.expectedVersion > 0) captureDraft();
         state.putBundle("eventDraft", model.draft);
+        state.putBundle("eventBaseline", model.baseline);
         state.putLong("eventVersion", model.expectedVersion);
         state.putLong("eventOriginalStart", model.originalStart);
         state.putLong("eventOriginalEnd", model.originalEnd);
@@ -215,6 +298,8 @@ public final class EventEditorFragment extends Fragment {
         model.onChanged = null;
         if (loadCall != null) loadCall.cancelDelivery();
         if (activeDialog != null) activeDialog.dismiss();
+        if (picker != null) picker.dismiss();
+        afterSave = null;
         activeDialog = null;
         fields = null;
         sourceType = null;

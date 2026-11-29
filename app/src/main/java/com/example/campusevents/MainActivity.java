@@ -68,10 +68,22 @@ public final class MainActivity extends AppCompatActivity {
         } else {
             captureNotification(getIntent());
         }
-        findViewById(R.id.shell_events).setOnClickListener(v -> root(ScreenKey.EVENT_LIST));
-        findViewById(R.id.shell_registrations).setOnClickListener(v -> root(ScreenKey.MY_REGISTRATIONS));
-        findViewById(R.id.shell_favorites).setOnClickListener(v -> root(ScreenKey.MY_FAVORITES));
-        findViewById(R.id.shell_admin).setOnClickListener(v -> root(ScreenKey.ADMIN_LIST));
+        findViewById(R.id.shell_events).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.EVENT_LIST)));
+        findViewById(R.id.shell_registrations).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.MY_REGISTRATIONS)));
+        findViewById(R.id.shell_favorites).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.MY_FAVORITES)));
+        findViewById(R.id.shell_admin).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.ADMIN_LIST)));
+        findViewById(R.id.shell_back).setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
+        getSupportFragmentManager().addOnBackStackChangedListener(() -> updateBackButton());
+        updateBackButton();
+        getOnBackPressedDispatcher().addCallback(this, new androidx.activity.OnBackPressedCallback(true) {
+            @Override public void handleOnBackPressed() {
+                requestLeave(() -> {
+                    setEnabled(false);
+                    getOnBackPressedDispatcher().onBackPressed();
+                    setEnabled(true);
+                });
+            }
+        });
         subscription = graph.platform.invalidation().subscribe(change -> {
             if (change.topic == ChangeTopic.SESSION) {
                 loadSession(true);
@@ -146,6 +158,10 @@ public final class MainActivity extends AppCompatActivity {
                 if (session.user != null && session.user.userId == next.userId) {
                     return;
                 }
+                // Keep the selector aligned with the active identity while confirmation is pending.
+                spinner.setSelection(session.user == null ? 0 : users.indexOf(users.stream()
+                        .filter(u -> u.userId == session.user.userId).findFirst().orElse(next)) + 1);
+                requestLeave(() -> {
                 switching = true;
                 spinner.setEnabled(false);
                 calls.add(graph.platform.sessionApi().switchDemoUser(next.userId).enqueue(result -> {
@@ -158,8 +174,19 @@ public final class MainActivity extends AppCompatActivity {
                         openPendingNotification();
                     }
                 }));
+                });
             }
         });
+    }
+
+    private void updateBackButton() {
+        findViewById(R.id.shell_back).setVisibility(getSupportFragmentManager().getBackStackEntryCount() > 0 ? View.VISIBLE : View.GONE);
+    }
+
+    private void requestLeave(Runnable proceed) {
+        androidx.fragment.app.Fragment current = getSupportFragmentManager().findFragmentById(R.id.shell_screen);
+        if (current instanceof NavigationGuard) ((NavigationGuard) current).requestLeave(proceed);
+        else proceed.run();
     }
 
     private void root(ScreenKey screen) {

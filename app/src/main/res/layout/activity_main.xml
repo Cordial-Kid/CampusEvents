@@ -1,5 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/shell_main" android:orientation="vertical" android:layout_width="match_parent" android:layout_height="match_parent" android:padding="12dp">
+    <Button android:id="@+id/shell_back" android:layout_width="wrap_content" android:layout_height="48dp" android:text="← 返回" android:contentDescription="返回上一页" android:visibility="gone" />
     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shell_title" android:textSize="24sp" android:textStyle="bold" android:padding="8dp" />
     <TextView android:id="@+id/shell_session_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shell_loading" android:textSize="16sp" />
     <Spinner android:id="@+id/shell_identity" android:layout_width="match_parent" android:layout_height="48dp" android:contentDescription="@string/shell_identity" />

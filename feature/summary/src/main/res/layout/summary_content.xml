@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:orientation="vertical" android:padding="12dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/summary_title" android:textSize="20sp" android:textStyle="bold" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:text="@string/summary_intro" android:paddingTop="8dp" />
+    <TextView android:id="@+id/summary_status" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:paddingTop="8dp" android:accessibilityLiveRegion="polite" />
+    <LinearLayout android:id="@+id/summary_form" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical">
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/summary_notes_label" android:paddingTop="12dp" />
+        <EditText android:id="@+id/summary_notes" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minLines="4" android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" android:maxLength="20000"
+            android:hint="@string/summary_notes_hint" android:saveEnabled="false" android:importantForAutofill="no" />
+        <Button android:id="@+id/summary_import" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/summary_import" />
+        <Button android:id="@+id/summary_generate" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/summary_generate" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/summary_result_label" android:paddingTop="12dp" />
+        <EditText android:id="@+id/summary_result" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minLines="3" android:gravity="top|start"
+            android:inputType="textMultiLine|textCapSentences" android:maxLength="2000"
+            android:hint="@string/summary_result_hint" android:saveEnabled="false" android:importantForAutofill="no" />
+        <Button android:id="@+id/summary_save" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:text="@string/summary_save" />
+    </LinearLayout>
+    <Button android:id="@+id/summary_reload" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:text="@string/summary_reload" />
+</LinearLayout>

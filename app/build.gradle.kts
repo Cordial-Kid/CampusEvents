@@ -43,6 +43,7 @@ dependencies {
     implementation(project(":feature:browse"))
     implementation(project(":feature:registration"))
     implementation(project(":feature:engagement"))
+    implementation(project(":feature:summary"))
     implementation(libs.fragment)
     implementation(libs.lifecycle.viewmodel)
     implementation(libs.activity.ktx)
@@ -54,7 +55,7 @@ dependencies {
     androidTestImplementation(libs.ext.junit)
 }
 
-val requiredFeatures = listOf(":feature:browse", ":feature:registration", ":feature:engagement")
+val requiredFeatures = listOf(":feature:browse", ":feature:registration", ":feature:engagement", ":feature:summary")
 requiredFeatures.forEach { evaluationDependsOn(it) }
 val pendingFeatures = requiredFeatures
     .filter { !project(it).extra.has("integrationReady") || project(it).extra["integrationReady"] != true }

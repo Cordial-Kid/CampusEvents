@@ -80,3 +80,8 @@ revision 在设置、关闭、时间重算、发送、过期等意图或业务�
 ## reg_attendance 归 C（v2 新增）
 
 registrationId INTEGER PRIMARY KEY REFERENCES registrations(id)，checkedInAt INTEGER NOT NULL，rating INTEGER 可空且有值时1–5，feedback TEXT NOT NULL DEFAULT ''且至多500字，submittedAt INTEGER 可空。未反馈时 rating/submittedAt 均空且 feedback 为空；提交后两者非空。业务层要求反馈去空白后1–500字。每个报名最多一条签到反馈。所有权、升级及已验证范围见 [C交接](C-handoff.md)。1→2 仅新增此表，不改变其他既有表与数据，A/D schema 显式接受空迁移。
+# v3 活动摘要补充（2026-12-02）
+
+新增 `event_notes` 表，所有者 `feature/summary`。`userId`、`eventId` 为联合主键并分别外键关联 users/events；`notes` 为1–20000字非空文字，`summary` 为1–2000字非空摘要，`version` 为正整数，`updatedAt` 为Unix毫秒。每名学生每个活动至多一条，更新递增版本，个人读写限定会话用户。活动取消后保留笔记和摘要。
+
+数据库总版本3。平台按相邻版本依次调用所有表所有者的迁移；1→2仍新增 reg_attendance，2→3只新增 event_notes，原有表及会话数据保留。新安装直接建齐全部表。各模块只访问归属表，跨模块活动读取继续使用 EventReadPort。

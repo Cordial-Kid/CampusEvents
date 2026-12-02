@@ -14,6 +14,8 @@ import com.example.campusevents.event.ui.EventUiEntry;
 import com.example.campusevents.browse.*;
 import com.example.campusevents.registration.*;
 import com.example.campusevents.engagement.*;
+import com.example.campusevents.summary.SummaryModule;
+import com.example.campusevents.summary.ui.SummaryUiEntry;
 import com.example.campusevents.ui.ShellUiEntry;
 import com.example.campusevents.contract.event.EventAdminApi;
 
@@ -29,7 +31,7 @@ public final class AppGraph {
 
     public AppGraph(Context context) {
         platform = new Platform(context, Arrays.asList(
-                EventModule.schema(), RegistrationModule.schema(), EngagementModule.schema()));
+                EventModule.schema(), RegistrationModule.schema(), EngagementModule.schema(), SummaryModule.schema()));
         events = new EventModule(platform.dataAccess());
         RegistrationModule registrations = new RegistrationModule(platform.dataAccess(), events.readPort());
         EngagementModule engagement = new EngagementModule(context, platform.dataAccess(),
@@ -42,6 +44,10 @@ public final class AppGraph {
             throw new IllegalStateException("Required feature implementations are still pending");
         }
         BrowseUiEntry browseUi = new BrowseUiEntry(browse.api(), platform.invalidation(), navigator);
+        SummaryModule summaries = new SummaryModule(platform.dataAccess(), events.readPort());
+        SummaryUiEntry summaryUi = new SummaryUiEntry(summaries.api(), platform.invalidation());
+        ui.register((FeatureUiEntry) summaryUi);
+        ui.register((DetailPanelProvider) summaryUi);
         RegistrationUiEntry registrationUi = new RegistrationUiEntry(registrations.api(), registrations.attendanceApi(), platform.invalidation(), navigator);
         EngagementUiEntry engagementUi = new EngagementUiEntry(
                 engagement.favoriteApi(), engagement.reminderApi(),

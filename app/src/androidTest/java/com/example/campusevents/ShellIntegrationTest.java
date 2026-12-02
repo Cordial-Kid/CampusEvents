@@ -246,9 +246,9 @@ public final class ShellIntegrationTest {
             assertTrue(detail instanceof DetailFragment);
             assertEquals(eventId, detail.requireArguments().getLong(RouteArgs.EVENT_ID));
             FragmentManager children = detail.getChildFragmentManager();
-            assertEquals(3, children.getFragments().size());
+            assertEquals(4, children.getFragments().size());
             int[] slots = {R.id.shell_detail_content_slot, R.id.shell_detail_registration_slot,
-                    R.id.shell_detail_engagement_slot};
+                    R.id.shell_detail_engagement_slot, R.id.shell_detail_summary_slot};
             for (int slot : slots) {
                 Fragment panel = children.findFragmentById(slot);
                 assertNotNull(panel);
@@ -265,7 +265,8 @@ public final class ShellIntegrationTest {
         FragmentManager children = detail.getChildFragmentManager();
         return children.findFragmentById(R.id.shell_detail_content_slot) != null
                 && children.findFragmentById(R.id.shell_detail_registration_slot) != null
-                && children.findFragmentById(R.id.shell_detail_engagement_slot) != null;
+                && children.findFragmentById(R.id.shell_detail_engagement_slot) != null
+                && children.findFragmentById(R.id.shell_detail_summary_slot) != null;
     }
 
     private static boolean containsText(View view, String expected) {

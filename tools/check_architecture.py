@@ -4,8 +4,8 @@ import re
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
-FEATURES = ("event", "browse", "registration", "engagement")
-TABLE_OWNERS = {"events": "event", "registrations": "registration", "favorites": "engagement", "reminders": "engagement"}
+FEATURES = ("event", "browse", "registration", "engagement", "summary")
+TABLE_OWNERS = {"events": "event", "registrations": "registration", "reg_attendance": "registration", "favorites": "engagement", "reminders": "engagement", "event_notes": "summary"}
 errors = []
 
 for module in FEATURES:
@@ -37,4 +37,4 @@ if errors:
     print("Architecture boundary check failed")
     print("\n".join(f"- {error}" for error in errors))
     sys.exit(1)
-print("Architecture boundary check passed (7 modules)")
+print("Architecture boundary check passed (8 modules)")

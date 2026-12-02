@@ -251,3 +251,8 @@ Fragment 恢复工厂须在 Activity.super.onCreate 之前安装，工程的宿�
 ## C 当前实现补充
 
 C 已实现原报名 API、两个同步端口和 UI，新增 AttendanceApi 与 AttendanceView，详细规则及验收状态见 [C-handoff](C-handoff.md)。AttendanceApi.get/checkIn/submitFeedback 均异步、学生专属；反馈评分1–5、文本1–500字，签到区间[startAt,endAt)。既有 RegistrationApi 保持兼容。此前 MODULE_NOT_READY 的 C 描述属于初始占位阶段，当前仅 D 保留该占位行为。
+# 活动摘要接口补充（2026-12-02）
+
+新增纯 Java `contract.summary.ActivitySummaryApi`：`get(eventId)` 返回本人保存的 `ActivityNote`（未保存时 version=0、内容为空）；`generate(eventId, notes)` 仅生成预览；`save(eventId, notes, summary, expectedVersion)` 原子保存笔记与编辑后的摘要。身份取自会话，仅学生可用。版本不匹配返回 STALE_DATA，空白或超长返回 INVALID_INPUT。笔记上限20000字，摘要上限2000字，本地生成结果最多600字/5句。
+
+`SummaryModule(dataAccess, eventReadPort)` 提供 API、Schema，`SummaryUiEntry(api, invalidation)` 注册 SUMMARY 详情面板及 Fragment 恢复工厂。新失效主题为 SUMMARY。详见 [摘要交接](summary-handoff.md)。

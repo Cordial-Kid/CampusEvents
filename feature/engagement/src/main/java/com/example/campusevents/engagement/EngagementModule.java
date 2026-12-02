@@ -203,6 +203,7 @@ public final class EngagementModule {
 
             @Override public void migrate(SQLiteDatabase database,
                                           int oldVersion, int newVersion) {
+                if (oldVersion == 2 && newVersion == 3) return;
                 if (oldVersion != 1 || newVersion != 2) {
                     throw new IllegalStateException("Unsupported engagement migration");
                 }

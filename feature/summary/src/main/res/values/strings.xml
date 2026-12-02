@@ -1,0 +1,16 @@
+<resources>
+    <string name="summary_title">我的活动摘要</string>
+    <string name="summary_intro">输入活动笔记或导入UTF-8文本文件，本地提取重点语句。生成后可编辑，点击保存后下次可继续查看。笔记与摘要仅当前学生可见。</string>
+    <string name="summary_notes_label">活动笔记（最多20000字）</string>
+    <string name="summary_notes_hint">记录活动要点、收获和待办事项…</string>
+    <string name="summary_import">导入文本笔记（TXT）</string>
+    <string name="summary_generate">生成摘要</string>
+    <string name="summary_result_label">摘要（可编辑，最多2000字）</string>
+    <string name="summary_result_hint">生成的摘要会显示在这里，也可以自行填写</string>
+    <string name="summary_save">保存笔记与摘要</string>
+    <string name="summary_reload">重新加载已保存内容</string>
+    <string name="summary_replace_title">替换当前内容？</string>
+    <string name="summary_replace_notes">导入文件将替换当前笔记，并清空当前摘要。已保存的内容在点击保存前不会改变。</string>
+    <string name="summary_replace_result">重新生成将替换当前摘要，包括手动编辑的内容。</string>
+    <string name="summary_discard_draft">重新加载会放弃尚未保存的修改。</string>
+</resources>

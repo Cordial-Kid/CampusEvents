@@ -10,7 +10,7 @@ import java.util.Set;
 
 public final class CampusDatabase extends SQLiteOpenHelper {
     public static final String NAME = "campus_events.db";
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     private final List<SchemaContributor> contributors;
 
     public CampusDatabase(Context context, List<SchemaContributor> contributors) {
@@ -47,8 +47,10 @@ public final class CampusDatabase extends SQLiteOpenHelper {
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Raising VERSION requires an explicit, reviewed migration in every registered owner.
-        for (SchemaContributor contributor : contributors) {
-            contributor.migrate(db, oldVersion, newVersion);
+        for (int version = oldVersion; version < newVersion; version++) {
+            for (SchemaContributor contributor : contributors) {
+                contributor.migrate(db, version, version + 1);
+            }
         }
     }
 }

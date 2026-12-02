@@ -33,4 +33,5 @@ rootProject.name = "CampusEvents"
 include(":app")
 include(":core:contracts", ":core:platform")
 include(":feature:event", ":feature:browse", ":feature:registration", ":feature:engagement")
+include(":feature:summary")
  

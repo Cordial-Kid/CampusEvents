@@ -36,7 +36,7 @@ public class RegistrationQueueTest {
         List<SchemaContributor> schemas=Arrays.asList(fixture,RegistrationModule.schema());
         SerialDataAccess data=new SerialDataAccess(new CampusDatabase(context,schemas),new DataInvalidation());
         try {
-            data.start();assertTrue(await(data.current()).success);await(data.switchDemoUser(2));
+            data.start();assertTrue(await(data.current()).success);await(data.login("student_a", "Student123!"));
             RegistrationModule module=new RegistrationModule(data,port);
             CountDownLatch delivered=new CountDownLatch(8);AtomicInteger accepted=new AtomicInteger(),duplicate=new AtomicInteger();
             for(int i=0;i<8;i++) module.api().register(1).enqueue(result -> {
@@ -45,12 +45,12 @@ public class RegistrationQueueTest {
                 delivered.countDown();
             });
             assertTrue(delivered.await(10,TimeUnit.SECONDS));assertEquals(1,accepted.get());assertEquals(7,duplicate.get());
-            await(data.switchDemoUser(3));assertEquals(ResultCode.EVENT_FULL,await(module.api().register(1)).code);
+            await(data.login("student_b", "Student123!"));assertEquals(ResultCode.EVENT_FULL,await(module.api().register(1)).code);
             data.close();assertTrue(data.awaitClosed(10,TimeUnit.SECONDS));
             data=new SerialDataAccess(new CampusDatabase(context,schemas),new DataInvalidation());data.start();await(data.current());
             module=new RegistrationModule(data,port);
             assertEquals(1,await(module.api().getSummary(1)).data.activeCount);
-            await(data.switchDemoUser(2));assertEquals(1,await(module.api().listMine()).data.size());
+            await(data.login("student_a", "Student123!"));assertEquals(1,await(module.api().listMine()).data.size());
         } finally {
             data.close();assertTrue(data.awaitClosed(10,TimeUnit.SECONDS));context.deleteDatabase(CampusDatabase.NAME);
         }

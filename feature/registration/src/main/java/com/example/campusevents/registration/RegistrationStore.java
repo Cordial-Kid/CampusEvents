@@ -14,7 +14,7 @@ import java.util.*;
 final class RegistrationStore {
     private void fail(ResultCode code,String message) { throw new BusinessException(code,message); }
     private long student(ReadScope s) {
-        if(s.actor()==null) fail(ResultCode.NOT_LOGGED_IN,"请先选择学生身份");
+        if(s.actor()==null) fail(ResultCode.NOT_LOGGED_IN,"请先登录学生账号");
         if(s.actor().role!=Role.STUDENT) fail(ResultCode.FORBIDDEN,"此操作仅限学生");
         return s.actor().userId;
     }

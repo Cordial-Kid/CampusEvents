@@ -77,7 +77,7 @@ public final class BrowseIntegrationTest {
             else editor.putStringSet(entry.getKey(), entry.getValue());
         }
         assertTrue(editor.commit());
-        if (originalUser != null) await(graph.platform.sessionApi().switchDemoUser(originalUser));
+        if (originalUser != null) TestAccounts.restore(graph, originalUser);
         else {
             awaitResult(graph.platform.dataAccess().write(tx -> {
                 tx.db().execSQL("UPDATE app_session SET currentUserId=NULL,epoch=epoch+1 WHERE singletonId=1");
@@ -162,7 +162,7 @@ public final class BrowseIntegrationTest {
     }
 
     private void switchUser(long userId) throws Exception {
-        await(graph.platform.sessionApi().switchDemoUser(userId));
+        await(graph.platform.sessionApi().login(userId == 1 ? "admin" : userId == 2 ? "student_a" : "student_b", userId == 1 ? "Admin123!" : "Student123!"));
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
     }
 

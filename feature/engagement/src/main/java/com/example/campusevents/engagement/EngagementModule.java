@@ -203,6 +203,7 @@ public final class EngagementModule {
 
             @Override public void migrate(SQLiteDatabase database,
                                           int oldVersion, int newVersion) {
+                if (oldVersion == 3 && newVersion == 4) return;
                 if (oldVersion == 2 && newVersion == 3) return;
                 if (oldVersion != 1 || newVersion != 2) {
                     throw new IllegalStateException("Unsupported engagement migration");
@@ -437,7 +438,7 @@ public final class EngagementModule {
 
     private long requireStudent(ReadScope scope) {
         if (scope.actor() == null) {
-            throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请先选择学生身份");
+            throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请先登录学生账号");
         }
         if (scope.actor().role != Role.STUDENT) {
             throw new BusinessException(ResultCode.FORBIDDEN, "收藏和提醒操作仅限学生");
@@ -450,7 +451,7 @@ public final class EngagementModule {
             case INVALID_INPUT:
                 return new BusinessException(code, "提前分钟数必须为正整数");
             case NOT_LOGGED_IN:
-                return new BusinessException(code, "请先选择学生身份");
+                return new BusinessException(code, "请先登录学生账号");
             case FORBIDDEN:
                 return new BusinessException(code, "提醒设置仅限学生");
             case EVENT_NOT_FOUND:

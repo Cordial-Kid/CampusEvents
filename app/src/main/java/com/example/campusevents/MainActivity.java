@@ -21,7 +21,6 @@ import java.util.*;
 public final class MainActivity extends AppCompatActivity {
     private AppGraph graph;
     private SessionSnapshot session;
-    private final List<UserSnapshot> users = new ArrayList<>();
     private final List<CallHandle> calls = new ArrayList<>();
     private DataInvalidation.Subscription subscription;
     private boolean switching;
@@ -97,14 +96,29 @@ public final class MainActivity extends AppCompatActivity {
                 loadSession(true);
             }
         });
-        calls.add(graph.platform.sessionApi().listDemoUsers().enqueue(result -> {
-            if (!result.success) {
-                status(result.message);
-                return;
-            }
-            users.clear();
-            users.addAll(result.data);
-            loadSession(false);
+        findViewById(R.id.shell_login).setOnClickListener(v -> openAuth(false));
+        findViewById(R.id.shell_register).setOnClickListener(v -> openAuth(true));
+        findViewById(R.id.shell_logout).setOnClickListener(v -> requestLeave(() ->
+                new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle(R.string.shell_logout_title).setMessage(R.string.shell_logout_message)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.shell_logout, (dialog, which) -> logout()).show()));
+        loadSession(false);
+    }
+
+    private void openAuth(boolean register) {
+        requestLeave(() -> startActivity(new Intent(this, com.example.campusevents.ui.AuthActivity.class)
+                .putExtra(com.example.campusevents.ui.AuthActivity.REGISTER, register)));
+    }
+
+    private void logout() {
+        if (switching) return;
+        switching = true;
+        findViewById(R.id.shell_logout).setEnabled(false);
+        calls.add(graph.platform.sessionApi().logout().enqueue(result -> {
+            switching = false;
+            findViewById(R.id.shell_logout).setEnabled(true);
+            if (!result.success) status(result.message);
         }));
     }
 
@@ -138,53 +152,15 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     private void renderIdentity() {
-        Spinner spinner = findViewById(R.id.shell_identity);
-        spinner.setOnItemSelectedListener(null);
-        List<String> names = new ArrayList<>();
-        names.add("请选择演示身份");
-        int selected = 0;
-        for (int i = 0; i < users.size(); i++) {
-            UserSnapshot u = users.get(i);
-            names.add(u.displayName + (u.role == Role.ADMIN ? " · 管理员" : " · 学生"));
-            if (session.user != null && session.user.userId == u.userId) {
-                selected = i + 1;
-            }
-        }
-        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, names));
-        spinner.setSelection(selected);
-        status(session.user == null ? "请选择身份后操作，活动可公开浏览" : "当前身份  " + session.user.displayName);
-        findViewById(R.id.shell_admin).setVisibility(
-                session.user != null && session.user.role == Role.ADMIN ? View.VISIBLE : View.GONE);
-        spinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            public void onNothingSelected(AdapterView<?> parent) { }
-
-            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                if (position == 0 || switching) {
-                    return;
-                }
-                UserSnapshot next = users.get(position - 1);
-                if (session.user != null && session.user.userId == next.userId) {
-                    return;
-                }
-                // Keep the selector aligned with the active identity while confirmation is pending.
-                spinner.setSelection(session.user == null ? 0 : users.indexOf(users.stream()
-                        .filter(u -> u.userId == session.user.userId).findFirst().orElse(next)) + 1);
-                requestLeave(() -> {
-                switching = true;
-                spinner.setEnabled(false);
-                calls.add(graph.platform.sessionApi().switchDemoUser(next.userId).enqueue(result -> {
-                    switching = false;
-                    spinner.setEnabled(true);
-                    if (!result.success) {
-                        status(result.message);
-                        renderIdentity();
-                    } else {
-                        openPendingNotification();
-                    }
-                }));
-                });
-            }
-        });
+        boolean loggedIn = session.user != null;
+        ((TextView) findViewById(R.id.shell_account_name)).setText(loggedIn
+                ? getString(R.string.shell_account, session.user.displayName, session.user.role == Role.ADMIN ? "管理员" : "学生")
+                : getString(R.string.shell_guest));
+        findViewById(R.id.shell_login).setVisibility(loggedIn ? View.GONE : View.VISIBLE);
+        findViewById(R.id.shell_register).setVisibility(loggedIn ? View.GONE : View.VISIBLE);
+        findViewById(R.id.shell_logout).setVisibility(loggedIn ? View.VISIBLE : View.GONE);
+        findViewById(R.id.shell_admin).setVisibility(loggedIn && session.user.role == Role.ADMIN ? View.VISIBLE : View.GONE);
+        status(loggedIn ? "" : getString(R.string.shell_login_required));
     }
 
     private void updateBackButton() {
@@ -236,7 +212,7 @@ public final class MainActivity extends AppCompatActivity {
     private void status(String message) {
         TextView statusView = findViewById(R.id.shell_session_status);
         statusView.setText(message);
-        statusView.setVisibility(message.startsWith("当前身份") ? View.GONE : View.VISIBLE);
+        statusView.setVisibility(message.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override protected void onNewIntent(Intent intent) {
@@ -261,7 +237,7 @@ public final class MainActivity extends AppCompatActivity {
             return;
         }
         if (session.user == null || session.user.userId != pendingRecipient) {
-            status("请先选择通知所属身份，随后进入活动");
+            status(getString(R.string.shell_notification_login));
             return;
         }
         if (getSupportFragmentManager().isStateSaved()) {

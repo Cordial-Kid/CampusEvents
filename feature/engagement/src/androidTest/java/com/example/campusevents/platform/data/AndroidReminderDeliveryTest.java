@@ -95,7 +95,7 @@ public final class AndroidReminderDeliveryTest {
                 new AndroidEngagementSystem(context, routes));
         data.registerEffectHandler(engagement.effectHandler());
         data.start();
-        await(data.switchDemoUser(2));
+        await(data.login("student_a", "Student123!"));
     }
 
     @After public void tearDown() throws Exception {

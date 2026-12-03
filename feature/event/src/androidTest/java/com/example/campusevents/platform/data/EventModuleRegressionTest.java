@@ -63,7 +63,7 @@ public final class EventModuleRegressionTest {
         admin = events.createAdmin(registration, reminders);
         platform.start();
         assertTrue(await(platform.current()).success);
-        assertTrue(await(platform.switchDemoUser(1)).success);
+        assertTrue(await(platform.login("admin", "Admin123!")).success);
     }
 
     @After public void tearDown() throws Exception {
@@ -80,7 +80,7 @@ public final class EventModuleRegressionTest {
 
     @Test public void studentCannotCreateOrUpdate() throws Exception {
         EventRecord event = create();
-        assertTrue(await(platform.switchDemoUser(2)).success);
+        assertTrue(await(platform.login("student_a", "Student123!")).success);
         assertEquals(ResultCode.FORBIDDEN, await(admin.create(input())).code);
         assertEquals(ResultCode.FORBIDDEN, await(admin.update(event.id, event.version, changed(event, "学生修改", event.startAt, event.capacity))).code);
         assertEquals(event.version, get(event.id).version);

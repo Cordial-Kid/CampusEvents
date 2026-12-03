@@ -1,5 +1,9 @@
 # 北航活动通接口与接入说明
 
+## 账号接口更新（2026-12-03）
+
+`SessionApi` 新增 `register(username, displayName, password)`、`login(username, password)`、`logout()`，均返回 `AsyncCall<SessionSnapshot>`，注册成功自动登录且只创建学生。`current()`保留；旧 `listDemoUsers/switchDemoUser` 已停用并返回FORBIDDEN。新增结果码USERNAME_TAKEN、INVALID_CREDENTIALS。登录退出仍遵守epoch和SESSION失效机制。详见 [账号说明](auth-handoff.md)，下文身份下拉框调用示例为历史接口，当前UI不再使用。
+
 版本 v1.0，日期 2026-11-06。本文对应已落地 Java 代码，统一业务规则见 [协作约定](协作开发统一约定.md)。包根为 com.example.campusevents。
 
 ## 1 接入出口与依赖

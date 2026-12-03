@@ -65,7 +65,7 @@ public final class SummaryModule implements ActivitySummaryApi {
     }
 
     private long student(ReadScope scope, long eventId) {
-        if (scope.actor() == null) throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请选择学生身份后使用个人活动摘要");
+        if (scope.actor() == null) throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请登录学生账号后使用个人活动摘要");
         if (scope.actor().role != Role.STUDENT) throw new BusinessException(ResultCode.FORBIDDEN, "活动笔记与摘要仅限学生本人使用");
         events.require(scope, eventId);
         return scope.actor().userId;

@@ -71,14 +71,12 @@ public final class ShellIntegrationTest {
         graph = application.graph();
         originalSession = await(graph.platform.sessionApi().current());
         scenario = ActivityScenario.launch(MainActivity.class);
-        waitForActivity("Identity choices were not loaded", activity -> {
-            Spinner identity = activity.findViewById(R.id.shell_identity);
-            return identity.getAdapter() != null && identity.getAdapter().getCount() == 4;
-        });
+        waitForActivity("Account UI was not loaded", activity ->
+                activity.findViewById(R.id.shell_account_name) != null);
     }
 
     @Test public void editorGuardsNavigationAndRestoresDraft() throws Exception {
-        await(graph.platform.sessionApi().switchDemoUser(1));
+        await(graph.platform.sessionApi().login("admin", "Admin123!"));
         waitForActivity("Administrator session missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
         scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
         waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_input_title) != null);
@@ -105,7 +103,7 @@ public final class ShellIntegrationTest {
     }
 
     @Test public void editorSaveStaysVisibleInLandscapeAndWithKeyboard() throws Exception {
-        await(graph.platform.sessionApi().switchDemoUser(1));
+        await(graph.platform.sessionApi().login("admin", "Admin123!"));
         waitForActivity("Admin missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
         scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
         waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_save) != null);
@@ -134,7 +132,7 @@ public final class ShellIntegrationTest {
         }
         if (originalSession == null) return;
         if (originalSession.user != null) {
-            await(graph.platform.sessionApi().switchDemoUser(originalSession.user.userId));
+            TestAccounts.restore(graph, originalSession.user.userId);
         } else {
             // There is deliberately no public logout API for the demonstration selector.
             ApiResult<Void> cleanup = awaitResult(graph.platform.dataAccess().<Void>write(tx -> {
@@ -149,7 +147,7 @@ public final class ShellIntegrationTest {
         }
     }
 
-    @Test public void identitySelectionControlsAdministratorEntry() {
+    @Test public void authenticatedRoleControlsAdministratorEntry() throws Exception {
         selectIdentity("管理员 · 管理员", true);
         onView(withId(R.id.shell_admin)).check(matches(isDisplayed()));
         selectIdentity("学生甲 · 学生", false);
@@ -207,7 +205,7 @@ public final class ShellIntegrationTest {
     @Test public void backgroundIdentityCallbackCanResumeRootNavigation() throws Exception {
         selectIdentity("学生甲 · 学生", false);
         scenario.moveToState(Lifecycle.State.CREATED);
-        SessionSnapshot administrator = await(graph.platform.sessionApi().switchDemoUser(1));
+        SessionSnapshot administrator = await(graph.platform.sessionApi().login("admin", "Admin123!"));
         assertNotNull(administrator.user);
         assertEquals(1, administrator.user.userId);
         InstrumentationRegistry.getInstrumentation().waitForIdleSync();
@@ -215,9 +213,9 @@ public final class ShellIntegrationTest {
         scenario.moveToState(Lifecycle.State.RESUMED);
         waitForActivity("Background identity change was not reflected on resume", activity -> {
             View admin = activity.findViewById(R.id.shell_admin);
-            Spinner identity = activity.findViewById(R.id.shell_identity);
+            TextView identity = activity.findViewById(R.id.shell_account_name);
             return activity.hasWindowFocus() && admin.getVisibility() == View.VISIBLE
-                    && "管理员 · 管理员".equals(identity.getSelectedItem())
+                    && "管理员 · 管理员".contentEquals(identity.getText())
                     && activity.getSupportFragmentManager().findFragmentById(R.id.shell_screen) != null;
         });
         // Exercise the real listener after background recovery, avoiding API 37's cross-window touch loss.
@@ -226,16 +224,13 @@ public final class ShellIntegrationTest {
                 activity.findViewById(com.example.campusevents.event.R.id.event_create) != null);
     }
 
-    private void selectIdentity(String label, boolean administrator) {
-        onView(withId(R.id.shell_identity)).perform(click());
-        onData(equalTo(label)).perform(click());
-        String displayName = label.substring(0, label.indexOf(" · "));
-        waitForActivity("Identity selection was not applied", activity -> {
-            Spinner spinner = activity.findViewById(R.id.shell_identity);
+    private void selectIdentity(String label, boolean administrator) throws Exception {
+        await(graph.platform.sessionApi().login(administrator ? "admin" : "student_a",
+                administrator ? "Admin123!" : "Student123!"));
+        waitForActivity("Authenticated account was not applied", activity -> {
+            TextView account = activity.findViewById(R.id.shell_account_name);
             View admin = activity.findViewById(R.id.shell_admin);
-            TextView status = activity.findViewById(R.id.shell_session_status);
-            return spinner.isEnabled() && label.equals(spinner.getSelectedItem())
-                    && status.getText().toString().contains(displayName)
+            return label.contentEquals(account.getText())
                     && (admin.getVisibility() == View.VISIBLE) == administrator;
         });
     }
@@ -292,7 +287,7 @@ public final class ShellIntegrationTest {
         scenario.onActivity(activity -> {
             FragmentManager fragments = activity.getSupportFragmentManager();
             Fragment current = fragments.findFragmentById(R.id.shell_screen);
-            Spinner identity = activity.findViewById(R.id.shell_identity);
+            TextView identity = activity.findViewById(R.id.shell_account_name);
             TextView status = activity.findViewById(R.id.shell_session_status);
             View admin = activity.findViewById(R.id.shell_admin);
             diagnostics.set("fragment=" + (current == null ? "null" : current.getClass().getName())
@@ -300,7 +295,7 @@ public final class ShellIntegrationTest {
                     + ", stateSaved=" + fragments.isStateSaved()
                     + ", lifecycle=" + activity.getLifecycle().getCurrentState()
                     + ", status=" + status.getText()
-                    + ", identity=" + identity.getSelectedItem()
+                    + ", identity=" + identity.getText()
                     + ", administratorVisibility=" + admin.getVisibility()
                     + ", administratorClickable=" + admin.isClickable()
                     + ", windowFocus=" + activity.hasWindowFocus()

@@ -266,7 +266,7 @@ public final class EngagementRegressionTest {
     }
 
     private void switchTo(long userId) throws Exception {
-        await(data.switchDemoUser(userId));
+        await(data.login(userId == 1 ? "admin" : userId == 2 ? "student_a" : "student_b", userId == 1 ? "Admin123!" : "Student123!"));
         SessionSnapshot session = await(data.current());
         assertNotNull(session.user);
         assertEquals(userId, session.user.userId);

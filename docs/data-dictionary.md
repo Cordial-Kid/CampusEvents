@@ -85,3 +85,7 @@ registrationId INTEGER PRIMARY KEY REFERENCES registrations(id)，checkedInAt IN
 新增 `event_notes` 表，所有者 `feature/summary`。`userId`、`eventId` 为联合主键并分别外键关联 users/events；`notes` 为1–20000字非空文字，`summary` 为1–2000字非空摘要，`version` 为正整数，`updatedAt` 为Unix毫秒。每名学生每个活动至多一条，更新递增版本，个人读写限定会话用户。活动取消后保留笔记和摘要。
 
 数据库总版本3。平台按相邻版本依次调用所有表所有者的迁移；1→2仍新增 reg_attendance，2→3只新增 event_notes，原有表及会话数据保留。新安装直接建齐全部表。各模块只访问归属表，跨模块活动读取继续使用 EventReadPort。
+
+# v4 账号凭据补充（2026-12-03）
+
+数据库当前总版本4。新增platform所有的 `accounts(userId,username,passwordHash)`，userId为主键并外键关联users；username为非空4–24位字符串，COLLATE NOCASE UNIQUE；passwordHash为非空PBKDF2编码。公开注册在同一事务建立users与accounts，角色固定STUDENT。3→4保留业务记录和原userId，为预置用户添加凭据，同时清除旧免密码会话并递增epoch；既有功能表无变化。账号与演示密码见 [账号说明](auth-handoff.md)。

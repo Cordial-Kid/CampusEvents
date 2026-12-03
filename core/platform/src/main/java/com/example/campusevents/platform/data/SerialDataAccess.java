@@ -161,13 +161,7 @@ public final class SerialDataAccess implements DataAccess, SessionApi {
     }
 
     @Override public AsyncCall<List<UserSnapshot>> listDemoUsers() {
-        return read(scope -> {
-            List<UserSnapshot> users = new ArrayList<>();
-            try (Cursor cursor = scope.db().rawQuery("SELECT id,displayName,role FROM users ORDER BY id", null)) {
-                while (cursor.moveToNext()) users.add(userAt(cursor));
-            }
-            return Collections.unmodifiableList(users);
-        });
+        return read(scope -> { throw new BusinessException(ResultCode.FORBIDDEN, "身份列表已停用，请使用账号登录"); });
     }
 
     @Override public AsyncCall<SessionSnapshot> current() {
@@ -175,25 +169,35 @@ public final class SerialDataAccess implements DataAccess, SessionApi {
     }
 
     @Override public AsyncCall<SessionSnapshot> switchDemoUser(long userId) {
+        return read(scope -> { throw new BusinessException(ResultCode.FORBIDDEN, "身份切换已停用，请使用账号和密码登录"); });
+    }
+
+    @Override public AsyncCall<SessionSnapshot> register(String username, String displayName, String password) {
+        return call(() -> runWrite(tx -> authenticate(tx,
+                new AccountStore().register(tx, username, displayName, password))), true, true);
+    }
+
+    @Override public AsyncCall<SessionSnapshot> login(String username, String password) {
+        return call(() -> runWrite(tx -> authenticate(tx,
+                new AccountStore().login(tx, username, password))), true, true);
+    }
+
+    @Override public AsyncCall<SessionSnapshot> logout() {
         return call(() -> runWrite(tx -> {
-            UserSnapshot user;
-            try (Cursor cursor = tx.db().rawQuery("SELECT id,displayName,role FROM users WHERE id=?",
-                    new String[]{Long.toString(userId)})) {
-                if (!cursor.moveToFirst()) {
-                    throw new BusinessException(ResultCode.INVALID_INPUT, "请选择有效的演示身份");
-                }
-                user = userAt(cursor);
-            }
-            if (tx.actor() != null && tx.actor().userId == userId) return tx.session();
-            long epoch = tx.sessionEpoch() + 1;
-            ContentValues values = new ContentValues();
-            values.put("currentUserId", userId);
-            values.put("epoch", epoch);
-            tx.db().update("app_session", values, "singletonId=1", null);
-            tx.requestEffect(EffectKey.REMINDER_RECONCILE);
-            tx.invalidate(ChangeTopic.SESSION, 0);
-            return new SessionSnapshot(user, epoch);
+            if (tx.actor() == null) return tx.session();
+            return authenticate(tx, null);
         }), true, true);
+    }
+
+    private SessionSnapshot authenticate(TxScope tx, UserSnapshot user) {
+        long epoch = tx.sessionEpoch() + 1;
+        ContentValues values = new ContentValues();
+        if (user == null) values.putNull("currentUserId"); else values.put("currentUserId", user.userId);
+        values.put("epoch", epoch);
+        tx.db().update("app_session", values, "singletonId=1", null);
+        tx.requestEffect(EffectKey.REMINDER_RECONCILE);
+        tx.invalidate(ChangeTopic.SESSION, 0);
+        return new SessionSnapshot(user, epoch);
     }
 
     private static UserSnapshot userAt(Cursor cursor) {

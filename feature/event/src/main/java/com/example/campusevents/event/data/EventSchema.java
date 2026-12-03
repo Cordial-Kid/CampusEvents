@@ -8,6 +8,7 @@ import com.example.campusevents.platform.db.SchemaContributor;
 /** Owns only the events table. Related records are owned by C and D. */
 public final class EventSchema implements SchemaContributor {
     @Override public void migrate(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 3 && newVersion == 4) return;
         if (oldVersion == 2 && newVersion == 3) return;
         if (oldVersion != 1 || newVersion != 2) throw new IllegalStateException("Unsupported migration");
         // v2 only adds C's reg_attendance; this owner's tables are unchanged.

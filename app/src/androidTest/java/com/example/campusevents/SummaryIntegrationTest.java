@@ -33,12 +33,12 @@ public class SummaryIntegrationTest {
                 .getTargetContext().getApplicationContext()).graph();
         UserSnapshot original = await(graph.platform.sessionApi().current()).user;
         originalUser = original == null ? null : original.userId;
-        await(graph.platform.sessionApi().switchDemoUser(1));
+        await(graph.platform.sessionApi().login("admin", "Admin123!"));
         long start = System.currentTimeMillis() + TimeUnit.DAYS.toMillis(2);
         eventId = await(graph.admin.create(new EventInput("summary-test-" + System.nanoTime(),
                 "活动摘要集成测试", "测试教室", start, start + 3600000, start - 3600000,
                 10, "TECH", SourceType.MANUAL, "测试数据", ""))).id;
-        await(graph.platform.sessionApi().switchDemoUser(2));
+        await(graph.platform.sessionApi().login("student_a", "Student123!"));
         scenario = ActivityScenario.launch(MainActivity.class);
         openDetail();
     }
@@ -59,10 +59,10 @@ public class SummaryIntegrationTest {
         scenario.recreate();
         waitFor(a -> summary(a) != null && summary(a).isEnabled()
                 && summary(a).getText().toString().startsWith("手动编辑："));
-        await(graph.platform.sessionApi().switchDemoUser(3));
+        await(graph.platform.sessionApi().login("student_b", "Student123!"));
         openDetail();
         waitFor(a -> notes(a).isEnabled() && notes(a).length() == 0 && summary(a).length() == 0);
-        await(graph.platform.sessionApi().switchDemoUser(2));
+        await(graph.platform.sessionApi().login("student_a", "Student123!"));
         openDetail();
         waitFor(a -> summary(a).isEnabled() && summary(a).getText().toString().startsWith("手动编辑："));
     }
@@ -83,7 +83,7 @@ public class SummaryIntegrationTest {
             tx.invalidate(ChangeTopic.EVENT_CONTENT, eventId);
             return null;
         }));
-        if (originalUser != null) await(graph.platform.sessionApi().switchDemoUser(originalUser));
+        if (originalUser != null) TestAccounts.restore(graph, originalUser);
         else {
             CountDownLatch done = new CountDownLatch(1);
             graph.platform.dataAccess().write(tx -> {

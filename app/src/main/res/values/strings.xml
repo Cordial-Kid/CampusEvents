@@ -1,7 +1,29 @@
 <resources>
 <string name="app_name">北航活动通</string>
 <string name="shell_title">北航活动通</string>
-<string name="shell_identity">选择演示身份</string>
+<string name="shell_guest">未登录 · 可浏览活动</string>
+<string name="shell_account">%1$s · %2$s</string>
+<string name="shell_login">登录</string>
+<string name="shell_register">注册账号</string>
+<string name="shell_logout">退出登录</string>
+<string name="shell_logout_title">退出当前账号？</string>
+<string name="shell_logout_message">当前账号的系统提醒将暂停，重新登录后恢复。</string>
+<string name="shell_login_required">请先登录后进行个人操作</string>
+<string name="shell_notification_login">请登录这条通知所属的账号，随后进入活动</string>
+<string name="auth_login_title">账号登录</string>
+<string name="auth_register_title">注册学生账号</string>
+<string name="auth_local_hint">账号和数据保存在本机。注册成功后自动登录，已有账号可直接登录。</string>
+<string name="auth_username_hint">账号：4–24位字母、数字或下划线，字母开头</string>
+<string name="auth_display_hint">昵称：1–24字</string>
+<string name="auth_password_hint">密码：8–64位，包含字母和数字</string>
+<string name="auth_confirm_hint">再次输入密码</string>
+<string name="auth_submit_login">登录</string>
+<string name="auth_submit_register">注册并登录</string>
+<string name="auth_switch_register">还没有账号？去注册</string>
+<string name="auth_switch_login">已有账号？去登录</string>
+<string name="auth_processing">正在处理，请稍候…</string>
+<string name="auth_password_mismatch">两次输入的密码不一致</string>
+<string name="auth_back">返回活动</string>
 <string name="shell_loading">正在读取本地数据</string>
 <string name="shell_events">活动</string><string name="shell_registrations">我的报名</string>
 <string name="shell_favorites">我的收藏</string><string name="shell_admin">活动管理</string>

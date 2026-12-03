@@ -113,7 +113,7 @@ public final class RegistrationFragment extends Fragment {
     private String reason(ResultCode code) {
         switch(code) {
             case OK:return "报名开放中";
-            case NOT_LOGGED_IN:return "请选择学生身份后报名";
+            case NOT_LOGGED_IN:return "请登录学生账号后报名";
             case FORBIDDEN:return "管理员可查看人数，报名操作仅限学生";
             case EVENT_CANCELLED:return "活动已取消";
             case EVENT_STARTED:return "活动已开始，报名已关闭";

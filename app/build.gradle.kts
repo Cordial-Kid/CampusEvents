@@ -46,6 +46,7 @@ dependencies {
     implementation(project(":feature:summary"))
     implementation(libs.fragment)
     implementation(libs.lifecycle.viewmodel)
+    implementation(libs.lifecycle.livedata)
     implementation(libs.activity.ktx)
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)

@@ -10,7 +10,7 @@ import java.util.Set;
 
 public final class CampusDatabase extends SQLiteOpenHelper {
     public static final String NAME = "campus_events.db";
-    public static final int VERSION = 3;
+    public static final int VERSION = 4;
     private final List<SchemaContributor> contributors;
 
     public CampusDatabase(Context context, List<SchemaContributor> contributors) {
@@ -40,6 +40,7 @@ public final class CampusDatabase extends SQLiteOpenHelper {
         db.execSQL("INSERT INTO users(id,displayName,role) VALUES "
                 + "(1,'管理员','ADMIN'),(2,'学生甲','STUDENT'),(3,'学生乙','STUDENT')");
         db.execSQL("INSERT INTO app_session(singletonId,currentUserId,epoch) VALUES (1,NULL,0)");
+        AccountSchema.create(db);
         for (SchemaContributor contributor : contributors) contributor.create(db);
         long now = System.currentTimeMillis();
         for (SchemaContributor contributor : contributors) contributor.seed(db, now);
@@ -48,6 +49,11 @@ public final class CampusDatabase extends SQLiteOpenHelper {
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
         // Raising VERSION requires an explicit, reviewed migration in every registered owner.
         for (int version = oldVersion; version < newVersion; version++) {
+            if (version == 3) {
+                AccountSchema.create(db);
+                // An old identity selection is not an authenticated login.
+                db.execSQL("UPDATE app_session SET currentUserId=NULL,epoch=epoch+1 WHERE singletonId=1");
+            }
             for (SchemaContributor contributor : contributors) {
                 contributor.migrate(db, version, version + 1);
             }

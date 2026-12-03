@@ -75,7 +75,7 @@ public final class PlatformRegressionTest {
     }
 
     @Test public void queuedOldIdentityCommandIsRejectedAndCallbacksRunOnMain() throws Exception {
-        SessionSnapshot admin = await(data.switchDemoUser(1)).data;
+        SessionSnapshot admin = await(data.login("admin", "Admin123!")).data;
         CountDownLatch entered = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         data.read(scope -> {
@@ -88,7 +88,7 @@ public final class PlatformRegressionTest {
         AtomicReference<ApiResult<Integer>> stale = new AtomicReference<>();
         AtomicBoolean onMain = new AtomicBoolean();
         CountDownLatch delivered = new CountDownLatch(2);
-        data.switchDemoUser(2).enqueue(result -> {
+        data.login("student_a", "Student123!").enqueue(result -> {
             switched.set(result);
             delivered.countDown();
         });

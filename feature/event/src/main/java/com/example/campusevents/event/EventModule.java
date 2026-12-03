@@ -104,7 +104,7 @@ public final class EventModule {
     }
 
     private void requireAdmin(ReadScope scope) {
-        if (scope.actor() == null) throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请先选择演示身份");
+        if (scope.actor() == null) throw new BusinessException(ResultCode.NOT_LOGGED_IN, "请先登录账号");
         if (scope.actor().role != Role.ADMIN) throw new BusinessException(ResultCode.FORBIDDEN, "只有管理员可以维护活动");
     }
 

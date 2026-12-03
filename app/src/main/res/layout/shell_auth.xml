@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/shell_auth_root" android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="vertical" android:padding="20dp">
+        <TextView android:id="@+id/shell_auth_title" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:textSize="24sp" android:textStyle="bold" android:paddingBottom="12dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="@string/auth_local_hint" android:paddingBottom="12dp" />
+        <EditText android:id="@+id/shell_auth_username" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textVisiblePassword"
+            android:singleLine="true" android:maxLength="24" android:hint="@string/auth_username_hint"
+            android:importantForAutofill="no" />
+        <EditText android:id="@+id/shell_auth_display" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textPersonName"
+            android:singleLine="true" android:maxLength="24" android:hint="@string/auth_display_hint"
+            android:importantForAutofill="no" />
+        <EditText android:id="@+id/shell_auth_password" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textPassword"
+            android:singleLine="true" android:maxLength="64" android:hint="@string/auth_password_hint"
+            android:saveEnabled="false" android:importantForAutofill="no" />
+        <EditText android:id="@+id/shell_auth_confirm" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:minHeight="56dp" android:inputType="textPassword"
+            android:singleLine="true" android:maxLength="64" android:hint="@string/auth_confirm_hint"
+            android:saveEnabled="false" android:importantForAutofill="no" />
+        <TextView android:id="@+id/shell_auth_status" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:paddingTop="8dp" android:accessibilityLiveRegion="polite" />
+        <Button android:id="@+id/shell_auth_submit" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <Button android:id="@+id/shell_auth_switch" android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <Button android:id="@+id/shell_auth_back" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/auth_back" />
+    </LinearLayout>
+</ScrollView>

@@ -47,6 +47,7 @@ public final class RegistrationModule {
     }
     public static SchemaContributor schema() { return new SchemaContributor() {
         public void migrate(SQLiteDatabase db, int oldVersion, int newVersion) {
+            if (oldVersion == 3 && newVersion == 4) return;
             if (oldVersion == 2 && newVersion == 3) return;
             if (oldVersion == 1 && newVersion == 2) createAttendance(db);
             else throw new IllegalStateException("Unsupported registration migration");

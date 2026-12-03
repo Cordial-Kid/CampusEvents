@@ -44,8 +44,8 @@
     <string name="eng_request_notification">请求通知权限</string>
     <string name="eng_open_notification_settings">打开通知设置</string>
     <string name="eng_request_exact_alarm">打开精确闹钟设置</string>
-    <string name="eng_login_for_favorites">请先选择学生身份后查看我的收藏</string>
-    <string name="eng_login_for_engagement">请先选择学生身份后使用收藏和提醒</string>
+    <string name="eng_login_for_favorites">请先登录学生账号后查看我的收藏</string>
+    <string name="eng_login_for_engagement">请先登录学生账号后使用收藏和提醒</string>
     <string name="eng_admin_forbidden">管理员身份不能使用个人收藏和提醒，请切换学生身份</string>
     <string name="eng_module_not_ready">收藏提醒模块待接入</string>
     <string name="eng_session_changed">身份已变化，正在读取当前用户状态</string>

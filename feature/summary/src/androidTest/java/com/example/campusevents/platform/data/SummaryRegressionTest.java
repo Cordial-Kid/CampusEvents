@@ -74,7 +74,7 @@ public class SummaryRegressionTest {
     }
 
     @Test public void generatedPreviewIsEditableAndSurvivesReopening() throws Exception {
-        await(data.switchDemoUser(2));
+        await(data.login("student_a", "Student123!"));
         assertEquals(0, await(api.get(1)).data.version);
         assertTrue(await(api.generate(1, "学习数据库事务。记录活动收获。")).success);
         assertEquals("", await(api.get(1)).data.summary);
@@ -88,20 +88,20 @@ public class SummaryRegressionTest {
 
     @Test public void studentsAreIsolatedAndOtherRolesCannotReadOrWrite() throws Exception {
         assertEquals(ResultCode.NOT_LOGGED_IN, await(api.get(1)).code);
-        await(data.switchDemoUser(1));
+        await(data.login("admin", "Admin123!"));
         assertEquals(ResultCode.FORBIDDEN, await(api.save(1, "笔记", "摘要", 0)).code);
         assertEquals(ResultCode.FORBIDDEN, await(api.generate(1, "笔记")).code);
-        await(data.switchDemoUser(2));
+        await(data.login("student_a", "Student123!"));
         assertTrue(await(api.save(1, "甲笔记", "甲摘要", 0)).success);
-        await(data.switchDemoUser(3));
+        await(data.login("student_b", "Student123!"));
         assertEquals("", await(api.get(1)).data.summary);
         assertTrue(await(api.save(1, "乙笔记", "乙摘要", 0)).success);
-        await(data.switchDemoUser(2));
+        await(data.login("student_a", "Student123!"));
         assertEquals("甲摘要", await(api.get(1)).data.summary);
     }
 
     @Test public void staleSavesAndInvalidInputDoNotOverwriteSavedNotes() throws Exception {
-        await(data.switchDemoUser(2));
+        await(data.login("student_a", "Student123!"));
         assertTrue(await(api.save(1, "原笔记", "原摘要", 0)).success);
         assertEquals(ResultCode.STALE_DATA, await(api.save(1, "旧页面", "旧内容", 0)).code);
         assertEquals(ResultCode.INVALID_INPUT, await(api.save(1, " ", "摘要", 1)).code);
@@ -130,7 +130,7 @@ public class SummaryRegressionTest {
             CampusDatabase upgraded = new CampusDatabase(context, Arrays.asList(fixture, SummaryModule.schema()));
             SQLiteDatabase db = upgraded.getWritableDatabase();
             try (Cursor rows = db.rawQuery("SELECT currentUserId,epoch FROM app_session", null)) {
-                assertTrue(rows.moveToFirst()); assertEquals(2, rows.getLong(0)); assertEquals(7, rows.getLong(1));
+                assertTrue(rows.moveToFirst()); assertTrue(rows.isNull(0)); assertEquals(8, rows.getLong(1));
             }
             db.execSQL("INSERT INTO event_notes VALUES(2,1,'旧库升级后的笔记','摘要',1,100)");
             try (Cursor fk = db.rawQuery("PRAGMA foreign_key_check", null)) { assertFalse(fk.moveToFirst()); }

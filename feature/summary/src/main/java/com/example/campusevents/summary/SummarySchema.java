@@ -11,6 +11,7 @@ final class SummarySchema implements SchemaContributor {
     }
 
     public void migrate(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 3 && newVersion == 4) return;
         if (oldVersion == 1 && newVersion == 2) return;
         if (oldVersion == 2 && newVersion == 3) { create(db); return; }
         throw new IllegalStateException("Unsupported summary migration");

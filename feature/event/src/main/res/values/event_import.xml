@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="event_import_local">导入本机活动</string>
+    <string name="event_import_confirm">将本机未取消的活动发布到共享活动列表。已有活动会跳过，报名和个人记录留在本机。</string>
+    <string name="event_import_working">正在导入本机活动…</string>
+    <string name="event_import_done">已导入 %1$d 场活动</string>
+</resources>

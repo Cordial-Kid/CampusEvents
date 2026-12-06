@@ -1,4 +1,5 @@
 package com.example.campusevents.registration;
+import android.content.Context;
 import android.os.Bundle;
 import android.text.*;
 import android.view.View;
@@ -17,6 +18,7 @@ public final class RegistrationFragment extends Fragment {
     private final AttendanceApi attendanceApi;
     private final DataInvalidation invalidation;
     private final Navigator navigator;
+    private final java.util.function.BiConsumer<Context, Long> checkIn;
     private RegistrationViewModel model;
     private DataInvalidation.Subscription subscription;
     private long eventId;
@@ -24,7 +26,11 @@ public final class RegistrationFragment extends Fragment {
     private boolean feedbackOpen;
     private androidx.appcompat.app.AlertDialog cancelDialog;
     public RegistrationFragment(RegistrationApi api,AttendanceApi attendanceApi,DataInvalidation invalidation,Navigator navigator) {
-        super(R.layout.reg_content);this.api=api;this.attendanceApi=attendanceApi;this.invalidation=invalidation;this.navigator=navigator;
+        this(api, attendanceApi, invalidation, navigator, null);
+    }
+    public RegistrationFragment(RegistrationApi api, AttendanceApi attendanceApi, DataInvalidation invalidation,
+                                Navigator navigator, java.util.function.BiConsumer<Context, Long> checkIn) {
+        super(R.layout.reg_content);this.api=api;this.attendanceApi=attendanceApi;this.invalidation=invalidation;this.navigator=navigator;this.checkIn=checkIn;
     }
     @Override public android.view.View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup parent, Bundle state) {
         android.view.View content = super.onCreateView(inflater, parent, state);
@@ -46,6 +52,12 @@ public final class RegistrationFragment extends Fragment {
         if (state != null) feedbackOpen = state.getBoolean("reg.feedbackOpen");
         view.findViewById(R.id.reg_detail).setVisibility(eventId==0?View.GONE:View.VISIBLE);
         view.findViewById(R.id.reg_refresh).setOnClickListener(v -> model.load(eventId));
+        if (eventId == 0) {
+            CampusEmptyState.bind(view.findViewById(R.id.reg_empty_state),
+                    com.example.campusevents.platform.R.drawable.campus_icon_ticket,
+                    R.string.reg_empty_title, R.string.reg_empty_message, R.string.reg_browse_events,
+                    button -> navigator.open(Route.to(ScreenKey.EVENT_LIST)));
+        }
         view.findViewById(R.id.reg_register).setOnClickListener(v -> model.act(eventId,0));
         view.findViewById(R.id.reg_cancel).setOnClickListener(v -> cancelDialog = new androidx.appcompat.app.AlertDialog.Builder(requireContext())
                 .setTitle(R.string.reg_confirm_cancel).setNegativeButton(android.R.string.cancel, null)
@@ -54,7 +66,10 @@ public final class RegistrationFragment extends Fragment {
             feedbackOpen = !feedbackOpen;
             render(view);
         });
-        view.findViewById(R.id.reg_checkin).setOnClickListener(v -> model.act(eventId,2));
+        view.findViewById(R.id.reg_checkin).setOnClickListener(v -> {
+            if (checkIn == null) model.act(eventId, 2);
+            else checkIn.accept(requireContext(), eventId);
+        });
         view.findViewById(R.id.reg_submit).setOnClickListener(v -> model.act(eventId,3));
         EditText feedback=view.findViewById(R.id.reg_feedback);
         feedback.addTextChangedListener(new TextWatcher() {
@@ -93,7 +108,6 @@ public final class RegistrationFragment extends Fragment {
     private void render(View view) {
         TextView status = view.findViewById(R.id.reg_status);
         if (eventId == 0) {
-            status.setVisibility(View.VISIBLE);
             view.findViewById(R.id.reg_refresh).setVisibility(model.mine != null && !model.mine.success ? View.VISIBLE : View.GONE);
             renderMine(view, status);
             return;
@@ -151,9 +165,12 @@ public final class RegistrationFragment extends Fragment {
     private void renderMine(View view, TextView status) {
         LinearLayout rows = view.findViewById(R.id.reg_rows);
         rows.removeAllViews();
+        boolean empty = model.mine != null && model.mine.success && model.mine.data.isEmpty();
+        view.findViewById(R.id.reg_empty_state).setVisibility(empty ? View.VISIBLE : View.GONE);
+        status.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) return;
         if (model.mine == null) { status.setText("正在读取报名记录…"); return; }
         if (!model.mine.success) { status.setText(model.mine.message); return; }
-        if (model.mine.data.isEmpty()) { status.setText("还没有报名记录"); return; }
         status.setText("共 " + model.mine.data.size() + " 条报名记录");
         for (RegistrationItem item : model.mine.data) {
             boolean active = item.status == RegistrationStatus.REGISTERED;

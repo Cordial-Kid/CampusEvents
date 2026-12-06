@@ -13,6 +13,7 @@ import com.example.campusevents.contract.session.UserSnapshot;
 import com.example.campusevents.platform.effect.EffectKey;
 import com.example.campusevents.platform.invalidation.ChangeTopic;
 import com.example.campusevents.platform.ui.*;
+import com.example.campusevents.summary.R;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.*;
 import java.util.function.Predicate;
@@ -44,38 +45,47 @@ public class SummaryIntegrationTest {
     }
 
     @Test public void editSaveRecreateAndSwitchUsersKeepPersonalNotesSeparate() throws Exception {
+        waitFor(a -> notes(a).isShown() && notes(a).isEnabled() && !summary(a).isShown());
         scenario.onActivity(a -> notes(a).setText("讲师演示SQLite事务。事务保证数据一致性。活动最后进行了分组讨论。"));
         scenario.recreate();
         waitFor(a -> notes(a) != null && notes(a).isEnabled() && notes(a).getText().toString().contains("SQLite"));
-        scenario.onActivity(a -> a.findViewById(com.example.campusevents.summary.R.id.summary_generate).performClick());
-        waitFor(a -> !summary(a).getText().toString().isEmpty()
-                && a.findViewById(com.example.campusevents.summary.R.id.summary_save).isEnabled());
-        scenario.onActivity(a -> {
-            summary(a).setText("手动编辑：学会使用事务，课后练习数据回滚。");
-            a.findViewById(com.example.campusevents.summary.R.id.summary_save).performClick();
-        });
-        waitFor(a -> ((TextView) a.findViewById(com.example.campusevents.summary.R.id.summary_status))
+        scenario.onActivity(a -> a.findViewById(R.id.summary_generate).performClick());
+        waitFor(a -> preview(a).isShown() && preview(a).length() > 0 && !notes(a).isShown() && !summary(a).isShown());
+        scenario.onActivity(a -> a.findViewById(R.id.summary_edit_result).performClick());
+        waitFor(a -> summary(a).isShown() && summary(a).isEnabled() && !preview(a).isShown());
+        scenario.onActivity(a -> summary(a).setText("手动编辑：学会使用事务，课后练习数据回滚。"));
+        scenario.recreate();
+        waitFor(a -> summary(a) != null && summary(a).isShown() && summary(a).isEnabled()
+                && summary(a).getText().toString().startsWith("手动编辑："));
+        scenario.onActivity(a -> a.findViewById(R.id.summary_edit_result).performClick());
+        waitFor(a -> preview(a).isShown() && a.findViewById(R.id.summary_save).isEnabled());
+        scenario.onActivity(a -> a.findViewById(R.id.summary_save).performClick());
+        waitFor(a -> ((TextView) a.findViewById(R.id.summary_status))
                 .getText().toString().equals("笔记与摘要已保存"));
         scenario.recreate();
-        waitFor(a -> summary(a) != null && summary(a).isEnabled()
-                && summary(a).getText().toString().startsWith("手动编辑："));
+        waitFor(a -> preview(a) != null && preview(a).isShown() && preview(a).getText().toString().startsWith("手动编辑："));
+        scenario.onActivity(a -> a.findViewById(R.id.summary_back_to_notes).performClick());
+        waitFor(a -> notes(a).isShown() && notes(a).getText().toString().contains("SQLite") && !preview(a).isShown());
+        scenario.onActivity(a -> a.findViewById(R.id.summary_view_result).performClick());
+        waitFor(a -> preview(a).isShown() && !notes(a).isShown());
         await(graph.platform.sessionApi().login("student_b", "Student123!"));
         openDetail();
-        waitFor(a -> notes(a).isEnabled() && notes(a).length() == 0 && summary(a).length() == 0);
+        waitFor(a -> notes(a).isShown() && notes(a).isEnabled() && notes(a).length() == 0 && !preview(a).isShown());
         await(graph.platform.sessionApi().login("student_a", "Student123!"));
         openDetail();
-        waitFor(a -> summary(a).isEnabled() && summary(a).getText().toString().startsWith("手动编辑："));
+        waitFor(a -> preview(a).isShown() && preview(a).getText().toString().startsWith("手动编辑："));
     }
 
     private void openDetail() {
         scenario.onActivity(a -> a.open(Route.event(ScreenKey.EVENT_DETAIL, eventId)));
-        int toggle = com.example.campusevents.summary.R.id.summary_toggle;
+        int toggle = R.id.summary_toggle;
         waitFor(a -> a.findViewById(toggle) != null);
         scenario.onActivity(a -> a.findViewById(toggle).performClick());
-        waitFor(a -> notes(a) != null && notes(a).isShown() && notes(a).isEnabled());
+        waitFor(a -> a.findViewById(R.id.summary_form) != null && a.findViewById(R.id.summary_form).isShown());
     }
-    private EditText notes(MainActivity a) { return a.findViewById(com.example.campusevents.summary.R.id.summary_notes); }
-    private EditText summary(MainActivity a) { return a.findViewById(com.example.campusevents.summary.R.id.summary_result); }
+    private EditText notes(MainActivity a) { return a.findViewById(R.id.summary_notes); }
+    private EditText summary(MainActivity a) { return a.findViewById(R.id.summary_result); }
+    private TextView preview(MainActivity a) { return a.findViewById(R.id.summary_preview); }
 
     @After public void tearDown() throws Exception {
         if (scenario != null) scenario.close();

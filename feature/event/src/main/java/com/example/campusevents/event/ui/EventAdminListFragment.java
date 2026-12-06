@@ -34,6 +34,7 @@ public final class EventAdminListFragment extends Fragment {
     private final EventReadApi reads;
     private final EventAdminApi admin;
     private final Navigator navigator;
+    private final java.util.function.Supplier<com.example.campusevents.contract.common.AsyncCall<Integer>> importLocal;
     private final List<CallHandle> calls = new ArrayList<>();
     private EventAdminViewModel model;
     private LinearLayout rows;
@@ -42,9 +43,15 @@ public final class EventAdminListFragment extends Fragment {
     private AlertDialog activeDialog;
 
     public EventAdminListFragment(EventReadApi reads, EventAdminApi admin, Navigator navigator) {
+        this(reads, admin, navigator, null);
+    }
+
+    public EventAdminListFragment(EventReadApi reads, EventAdminApi admin, Navigator navigator,
+                                  java.util.function.Supplier<com.example.campusevents.contract.common.AsyncCall<Integer>> importLocal) {
         this.reads = reads;
         this.admin = admin;
         this.navigator = navigator;
+        this.importLocal = importLocal;
     }
 
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle savedState) {
@@ -54,6 +61,9 @@ public final class EventAdminListFragment extends Fragment {
         status = view.findViewById(R.id.event_list_status);
         view.findViewById(R.id.event_create).setOnClickListener(v -> navigator.open(Route.to(ScreenKey.ADMIN_CREATE)));
         view.findViewById(R.id.event_refresh).setOnClickListener(v -> refresh());
+        View importButton = view.findViewById(R.id.event_import_local);
+        importButton.setVisibility(importLocal == null ? View.GONE : View.VISIBLE);
+        if (importLocal != null) importButton.setOnClickListener(v -> confirmImport(importButton));
         render();
         return view;
     }
@@ -118,6 +128,23 @@ public final class EventAdminListFragment extends Fragment {
                         if (status == null) return;
                         if (result.success) refresh();
                         else status.setText(result.message);
+                    }));
+                }).show();
+    }
+
+    private void confirmImport(View button) {
+        activeDialog = new AlertDialog.Builder(requireContext()).setTitle(R.string.event_import_local)
+                .setMessage(R.string.event_import_confirm).setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.event_import_local, (dialog, which) -> {
+                    button.setEnabled(false);
+                    status.setText(R.string.event_import_working);
+                    calls.add(importLocal.get().enqueue(result -> {
+                        if (status == null) return;
+                        button.setEnabled(true);
+                        if (!result.success) { status.setText(result.message); return; }
+                        android.widget.Toast.makeText(requireContext(), getString(R.string.event_import_done, result.data),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                        refresh();
                     }));
                 }).show();
     }

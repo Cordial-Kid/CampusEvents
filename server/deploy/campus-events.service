@@ -1,0 +1,23 @@
+[Unit]
+Description=CampusEvents shared API
+After=network.target
+
+[Service]
+Type=simple
+User=campus-events
+Group=campus-events
+WorkingDirectory=/opt/campus-events
+StateDirectory=campus-events
+StateDirectoryMode=0700
+UMask=0077
+ExecStart=/usr/bin/python3 -B /opt/campus-events/campus_server.py --database /var/lib/campus-events/shared.sqlite3 --host 127.0.0.1 --port 8765
+Restart=on-failure
+RestartSec=2
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

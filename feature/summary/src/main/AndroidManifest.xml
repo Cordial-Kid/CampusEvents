@@ -1,1 +1,15 @@
-<manifest />
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <!-- Hands the system camera a private cache file for note photos; no CAMERA permission is requested. -->
+        <provider
+            android:name="com.example.campusevents.summary.NotePhotoProvider"
+            android:authorities="${applicationId}.summary.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/summary_photo_paths" />
+        </provider>
+    </application>
+</manifest>

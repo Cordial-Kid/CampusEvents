@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="EventTimeButton" parent="CampusTextButton">
+        <item name="android:background">@drawable/campus_field</item>
+        <item name="android:foreground">?android:attr/selectableItemBackground</item>
+        <item name="android:gravity">center_vertical|start</item>
+        <item name="android:drawableEnd">@drawable/campus_icon_down</item>
+        <item name="android:textColor">@color/campus_ink</item>
+        <item name="android:textColorHint">@color/campus_muted</item>
+    </style>
+</resources>

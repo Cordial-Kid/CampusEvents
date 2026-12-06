@@ -16,6 +16,12 @@ public final class CampusListRow {
     public static void add(ViewGroup list, String title, String category, String state, Tone tone,
                            String meta, String note, View.OnClickListener click) {
         View row = LayoutInflater.from(list.getContext()).inflate(R.layout.campus_list_row, list, false);
+        bind(row, title, category, state, tone, meta, note, click);
+        list.addView(row);
+    }
+
+    public static void bind(View row, String title, String category, String state, Tone tone,
+                            String meta, String note, View.OnClickListener click) {
         label(row, R.id.campus_row_title, title);
         label(row, R.id.campus_row_category, category);
         label(row, R.id.campus_row_meta, meta);
@@ -29,7 +35,15 @@ public final class CampusListRow {
                 category.isEmpty() && state.isEmpty() ? View.GONE : View.VISIBLE);
         row.setOnClickListener(click);
         ViewCompat.setScreenReaderFocusable(row, true);
-        list.addView(row);
+    }
+
+    public static void setTime(View row, String start, String end, int color) {
+        label(row, R.id.campus_row_start, start);
+        label(row, R.id.campus_row_end, end);
+        row.findViewById(R.id.campus_row_time).setVisibility(View.VISIBLE);
+        View accent = row.findViewById(R.id.campus_row_accent);
+        accent.setBackgroundColor(color);
+        accent.setVisibility(View.VISIBLE);
     }
 
     private static TextView label(View row, int id, String content) {

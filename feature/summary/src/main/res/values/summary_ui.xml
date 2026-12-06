@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="summary_import_short">导入 TXT</string>
+    <string name="summary_camera">拍照识别</string>
+    <string name="summary_gallery">从相册选图</string>
+    <string name="summary_view_result">查看已有摘要</string>
+    <string name="summary_back_to_notes">返回笔记</string>
+    <string name="summary_edit_result">编辑摘要</string>
+    <string name="summary_done_editing">完成编辑</string>
     <string name="summary_reload_short">恢复已保存内容</string>
     <string name="summary_leave_title">放弃未保存的笔记和摘要？</string>
     <string name="summary_leave_discard">放弃修改</string>

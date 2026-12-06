@@ -141,7 +141,7 @@ public final class MainActivity extends AppCompatActivity {
         if (switching) return;
         switching = true;
         findViewById(R.id.shell_identity).setEnabled(false);
-        calls.add(graph.platform.sessionApi().logout().enqueue(result -> {
+        calls.add(graph.session.logout().enqueue(result -> {
             switching = false;
             findViewById(R.id.shell_identity).setEnabled(true);
             if (!result.success) status(result.message);
@@ -152,7 +152,7 @@ public final class MainActivity extends AppCompatActivity {
         resetRootAfterSession |= switched;
         checkingSession = true;
         long request = ++sessionRequest;
-        calls.add(graph.platform.sessionApi().current().enqueue(result -> {
+        calls.add(graph.session.current().enqueue(result -> {
             if (request != sessionRequest) {
                 return;
             }
@@ -246,7 +246,8 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     public void open(Route route) {
-        display(route, true);
+        if (route.screen == ScreenKey.EVENT_LIST) root(route.screen);
+        else display(route, true);
     }
 
     private boolean display(Route route, boolean backStack) {

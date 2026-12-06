@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="eng_empty_title">还没有收藏活动</string>
+    <string name="eng_empty_message">在活动详情页点一下收藏，就能在这里找到它。</string>
+    <string name="eng_browse_events">去看看活动</string>
     <string name="eng_retry">重新读取</string>
     <string name="eng_favorite_short">收藏</string>
     <string name="eng_favorite_chosen">已收藏</string>

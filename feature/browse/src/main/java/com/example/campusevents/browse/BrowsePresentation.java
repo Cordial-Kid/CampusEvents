@@ -20,9 +20,13 @@ final class BrowsePresentation {
     private BrowsePresentation() {}
 
     static String format(long timestamp, String pattern) {
+        return formatter(pattern).format(new Date(timestamp));
+    }
+
+    static SimpleDateFormat formatter(String pattern) {
         SimpleDateFormat formatter = new SimpleDateFormat(pattern, Locale.CHINA);
         formatter.setTimeZone(BEIJING);
-        return formatter.format(new Date(timestamp));
+        return formatter;
     }
 
     static Status status(EventView item) {

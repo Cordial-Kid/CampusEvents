@@ -20,15 +20,18 @@
             android:layout_height="wrap_content" android:visibility="gone" android:hint="@string/event_category_hint" android:inputType="text" android:maxLength="50" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="活动分类" />
         <Spinner android:id="@+id/event_category_choice" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="开始时间（北京时间）" />
-        <EditText style="@style/CampusInput" android:id="@+id/event_input_start" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:hint="@string/event_start_hint" android:inputType="text" android:singleLine="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="结束时间（北京时间）" />
-        <EditText style="@style/CampusInput" android:id="@+id/event_input_end" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:hint="@string/event_end_hint" android:inputType="text" android:singleLine="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="报名截止（北京时间）" />
-        <EditText style="@style/CampusInput" android:id="@+id/event_input_deadline" android:layout_width="match_parent"
-            android:layout_height="wrap_content" android:hint="@string/event_deadline_hint" android:inputType="text" android:singleLine="true" />
+        <TextView style="@style/CampusCaption" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:labelFor="@id/event_input_start" android:text="@string/event_start_label" />
+        <Button style="@style/EventTimeButton" android:id="@+id/event_input_start" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="@string/event_choose_time" />
+        <TextView style="@style/CampusCaption" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:labelFor="@id/event_input_end" android:text="@string/event_end_label" />
+        <Button style="@style/EventTimeButton" android:id="@+id/event_input_end" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="@string/event_choose_time" />
+        <TextView style="@style/CampusCaption" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:labelFor="@id/event_input_deadline" android:text="@string/event_deadline_label" />
+        <Button style="@style/EventTimeButton" android:id="@+id/event_input_deadline" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:hint="@string/event_choose_time" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_capacity" android:text="活动名额（必填，正整数）" />
         <EditText style="@style/CampusInput" android:id="@+id/event_input_capacity" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_capacity_hint" android:inputType="number" android:maxLength="10" />

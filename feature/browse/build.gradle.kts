@@ -15,5 +15,7 @@ dependencies {
  implementation(libs.fragment)
  implementation(libs.lifecycle.viewmodel)
  implementation(libs.lifecycle.livedata)
+ implementation(libs.recyclerview)
+ implementation(libs.swiperefreshlayout)
  testImplementation(libs.junit)
 }

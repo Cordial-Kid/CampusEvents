@@ -6,7 +6,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
-import android.widget.EditText;
 import android.widget.Spinner;
 import android.widget.TextView;
 
@@ -40,12 +39,11 @@ public final class EventEditorFragment extends Fragment implements com.example.c
     private final Navigator navigator;
     private final SimpleDateFormat dateFormat;
     private EventEditorViewModel model;
-    private EditText[] fields;
+    private TextView[] fields;
     private Spinner sourceType;
     private Spinner category;
     private final java.util.List<String> categoryCodes = new java.util.ArrayList<>(java.util.Arrays.asList("TECH", "SPORT", "ACADEMIC"));
     private Runnable afterSave;
-    private android.app.Dialog picker;
     private boolean leaving;
 
     private Button save;
@@ -88,7 +86,7 @@ public final class EventEditorFragment extends Fragment implements com.example.c
     @Override public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
         View view = inflater.inflate(R.layout.event_editor, parent, false);
         ((TextView) view.findViewById(R.id.event_editor_heading)).setText(eventId == 0 ? "新增活动" : "编辑活动");
-        fields = new EditText[FIELD_IDS.length];
+        fields = new TextView[FIELD_IDS.length];
         for (int i = 0; i < fields.length; i++) fields[i] = view.findViewById(FIELD_IDS[i]);
         sourceType = view.findViewById(R.id.event_input_source_type);
         sourceType.setAdapter(new ArrayAdapter<>(requireContext(), android.R.layout.simple_spinner_dropdown_item, new String[]{"官方发布", "人工录入"}));
@@ -96,7 +94,6 @@ public final class EventEditorFragment extends Fragment implements com.example.c
         configureCategory();
         for (int i = 4; i <= 6; i++) {
             final int index = i;
-            fields[i].setFocusable(false);
             fields[i].setOnClickListener(v -> chooseTime(index));
         }
         save = view.findViewById(R.id.event_save);
@@ -112,6 +109,17 @@ public final class EventEditorFragment extends Fragment implements com.example.c
         else load();
         model.onChanged = this::renderSaveState;
         return view;
+    }
+
+    @Override public void onViewCreated(View view, Bundle state) {
+        getChildFragmentManager().setFragmentResultListener(EventSchedulePicker.RESULT, getViewLifecycleOwner(),
+                (key, result) -> {
+                    int index = result.getInt(EventSchedulePicker.FIELD);
+                    if (index < 4 || index > 6 || fields == null) return;
+                    fields[index].setText(format(result.getLong(EventSchedulePicker.TIME)));
+                    fields[index].setError(null);
+                    captureDraft();
+                });
     }
 
     @Override public void onResume() {
@@ -165,34 +173,37 @@ public final class EventEditorFragment extends Fragment implements com.example.c
     private void submit() {
         if (model.saving) return;
         captureDraft();
-        for (EditText field : fields) field.setError(null);
+        for (TextView field : fields) field.setError(null);
         for (int index : new int[]{0, 1, 2, 8}) {
             if (text(index).isEmpty()) { timeError(index, "此项为必填，请填写后保存"); fields[index].requestFocus(); return; }
         }
+        int capacity;
         try {
-            if (Integer.parseInt(text(7)) <= 0) { timeError(7, "活动名额必须大于 0"); fields[7].requestFocus(); return; }
-            long start = parseTime(text(4), model.originalStart);
-            long end = parseTime(text(5), model.originalEnd);
-            long deadline = parseTime(text(6), model.originalDeadline);
-            if (start <= System.currentTimeMillis()) { timeError(4, "开始时间必须晚于当前时间"); return; }
-            if (end <= start) { timeError(5, "结束时间必须晚于开始时间"); return; }
-            if (deadline > start) { timeError(6, "报名截止时间不能晚于开始时间"); return; }
-            EventInput input = new EventInput(text(0), text(1), text(2),
-                    parseTime(text(4), model.originalStart), parseTime(text(5), model.originalEnd),
-                    parseTime(text(6), model.originalDeadline), Integer.parseInt(text(7)), text(3),
-                    SourceType.values()[sourceType.getSelectedItemPosition()], text(8), text(9));
-            model.save(eventId == 0 ? admin.create(input) : admin.update(eventId, model.expectedVersion, input));
-        } catch (IllegalArgumentException exception) {
-            afterSave = null;
+            capacity = Integer.parseInt(text(7));
+        } catch (NumberFormatException exception) {
             timeError(7, "请输入有效的名额整数");
             fields[7].requestFocus();
+            return;
         }
+        if (capacity <= 0) { timeError(7, "活动名额必须大于 0"); fields[7].requestFocus(); return; }
+        long[] times = {model.originalStart, model.originalEnd, model.originalDeadline};
+        for (int i = 0; i < times.length; i++) {
+            try { times[i] = parseTime(text(i + 4), times[i]); }
+            catch (IllegalArgumentException invalid) { timeError(i + 4, getString(R.string.event_time_required)); return; }
+        }
+        long start = times[0], end = times[1], deadline = times[2];
+        if (start <= System.currentTimeMillis()) { timeError(4, "开始时间必须晚于当前时间"); return; }
+        if (end <= start) { timeError(5, "结束时间必须晚于开始时间"); return; }
+        if (deadline > start) { timeError(6, "报名截止时间不能晚于开始时间"); return; }
+        EventInput input = new EventInput(text(0), text(1), text(2), start, end, deadline, capacity, text(3),
+                SourceType.values()[sourceType.getSelectedItemPosition()], text(8), text(9));
+        model.save(eventId == 0 ? admin.create(input) : admin.update(eventId, model.expectedVersion, input));
     }
 
     private void renderSaveState() {
         if (status == null) return;
         save.setEnabled(!model.saving && (eventId == 0 || model.expectedVersion > 0));
-        for (EditText field : fields) field.setEnabled(!model.saving);
+        for (TextView field : fields) field.setEnabled(!model.saving);
         sourceType.setEnabled(!model.saving);
         category.setEnabled(!model.saving);
         if (model.saving) status.setText("正在保存…");
@@ -225,19 +236,15 @@ public final class EventEditorFragment extends Fragment implements com.example.c
     }
 
     private void chooseTime(int index) {
-        java.util.Calendar selected = java.util.Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
-        try { selected.setTimeInMillis(parseTime(text(index), 0)); } catch (IllegalArgumentException ignored) { }
-        picker = new android.app.DatePickerDialog(requireContext(), (date, year, month, day) -> {
-            selected.set(year, month, day);
-            picker = new android.app.TimePickerDialog(requireContext(), (time, hour, minute) -> {
-                selected.set(java.util.Calendar.HOUR_OF_DAY, hour);
-                selected.set(java.util.Calendar.MINUTE, minute);
-                fields[index].setText(format(selected.getTimeInMillis()));
-                fields[index].setError(null);
-            }, selected.get(java.util.Calendar.HOUR_OF_DAY), selected.get(java.util.Calendar.MINUTE), true);
-            picker.show();
-        }, selected.get(java.util.Calendar.YEAR), selected.get(java.util.Calendar.MONTH), selected.get(java.util.Calendar.DAY_OF_MONTH));
-        picker.show();
+        androidx.fragment.app.FragmentManager dialogs = getChildFragmentManager();
+        if (model.saving || (eventId > 0 && model.expectedVersion == 0) || dialogs.isStateSaved()
+                || dialogs.findFragmentByTag(EventSchedulePicker.DATE_TAG) != null
+                || dialogs.findFragmentByTag(EventSchedulePicker.CLOCK_TAG) != null) return;
+        long initial;
+        try { initial = parseTime(text(index), 0); }
+        catch (IllegalArgumentException invalid) { initial = System.currentTimeMillis(); }
+        int[] labels = {R.string.event_start_label, R.string.event_end_label, R.string.event_deadline_label};
+        EventSchedulePicker.date(index, labels[index - 4], initial).showNow(dialogs, EventSchedulePicker.DATE_TAG);
     }
 
     @Override public void requestLeave(Runnable proceed) {
@@ -303,7 +310,6 @@ public final class EventEditorFragment extends Fragment implements com.example.c
         model.onChanged = null;
         if (loadCall != null) loadCall.cancelDelivery();
         if (activeDialog != null) activeDialog.dismiss();
-        if (picker != null) picker.dismiss();
         afterSave = null;
         activeDialog = null;
         fields = null;

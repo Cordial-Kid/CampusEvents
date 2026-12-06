@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="browse_refresh_events">刷新活动</string>
+    <string name="browse_clear_filters">清除筛选</string>
+    <string name="browse_empty_filtered_message">试试清除关键词和分类筛选。</string>
+    <string name="browse_empty_title">暂时没有活动</string>
+    <string name="browse_empty_message">有新活动发布后，会在这里显示。</string>
+    <color name="browse_category_sport">#246247</color>
+    <color name="browse_category_academic">#69478F</color>
     <string name="browse_clear_search">清空搜索</string>
     <string name="browse_retry">重试</string>
     <string name="browse_all">全部</string>

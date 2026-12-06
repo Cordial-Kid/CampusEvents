@@ -1,5 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="reg_empty_title">还没有报名记录</string>
+    <string name="reg_empty_message">在活动列表里找找感兴趣、还能报名的活动。</string>
+    <string name="reg_browse_events">去看看活动</string>
     <string name="reg_retry">重新读取</string>
     <string name="reg_sign_up">立即报名</string>
     <string name="reg_check_in">活动签到</string>

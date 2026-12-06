@@ -1,3 +1,4 @@
+import java.net.URI
 import org.gradle.api.provider.ListProperty
 import org.gradle.api.tasks.Input
 import org.gradle.api.tasks.TaskAction
@@ -6,7 +7,26 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+val campusServerOrigin = providers.gradleProperty("campusServerUrl").orElse("").map { value ->
+    val address = value.trim()
+    if (address.isEmpty()) {
+        ""
+    } else {
+        val uri = URI.create(address)
+        require(uri.scheme.equals("https", ignoreCase = true) && uri.host != null
+                && uri.rawUserInfo == null && uri.rawQuery == null && uri.rawFragment == null
+                && (uri.rawPath.isEmpty() || uri.rawPath == "/" || uri.rawPath.matches(Regex("/[A-Za-z0-9_-]+/?")))
+                && uri.port != 0 && uri.port <= 65_535) {
+            "campusServerUrl must be an HTTPS base address, with an optional service prefix"
+        }
+        "https://" + uri.rawAuthority + uri.rawPath.trimEnd('/')
+    }
+}
+
 android {
+    buildFeatures {
+        resValues = true
+    }
     namespace = "com.example.campusevents"
     compileSdk {
         version = release(37)
@@ -20,6 +40,7 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        resValue("string", "campus_server_origin", campusServerOrigin.get())
     }
 
     buildTypes {
@@ -51,6 +72,7 @@ dependencies {
     implementation(libs.appcompat)
     implementation(libs.constraintlayout)
     implementation(libs.material)
+    implementation(libs.exifinterface)
     testImplementation(libs.junit)
     androidTestImplementation(libs.espresso.core)
     androidTestImplementation(libs.ext.junit)

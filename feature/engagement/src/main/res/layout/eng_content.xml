@@ -10,6 +10,7 @@
         android:orientation="vertical" android:paddingTop="8dp">
         <TextView android:id="@+id/eng_mine_status" style="@style/CampusCaption" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:layout_marginBottom="10dp" />
+        <include android:id="@+id/eng_empty_state" layout="@layout/campus_empty_state" />
         <LinearLayout android:id="@+id/eng_rows" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:orientation="vertical" />
     </LinearLayout>

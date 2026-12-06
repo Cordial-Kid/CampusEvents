@@ -14,6 +14,7 @@ import android.view.View;
 import android.widget.ImageView;
 import androidx.appcompat.app.AlertDialog;
 import com.example.campusevents.platform.ui.CampusListRow;
+import com.example.campusevents.platform.ui.CampusEmptyState;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -94,6 +95,12 @@ public final class EngagementFragment extends Fragment {
         view.findViewById(R.id.eng_mine).setVisibility(eventId == 0 ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.eng_detail).setVisibility(eventId > 0 ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.eng_refresh).setOnClickListener(v -> model.load(eventId));
+        if (eventId == 0) {
+            CampusEmptyState.bind(view.findViewById(R.id.eng_empty_state),
+                    com.example.campusevents.platform.R.drawable.campus_icon_bookmark,
+                    R.string.eng_empty_title, R.string.eng_empty_message, R.string.eng_browse_events,
+                    button -> navigator.open(Route.to(ScreenKey.EVENT_LIST)));
+        }
         view.findViewById(R.id.eng_favorite).setOnClickListener(v -> model.setFavorite(eventId));
         view.findViewById(R.id.eng_reminder_action).setOnClickListener(v -> chooseReminder());
         view.findViewById(R.id.eng_reminder_retry).setOnClickListener(v -> model.retryReconcile(eventId));
@@ -205,12 +212,14 @@ public final class EngagementFragment extends Fragment {
         TextView status = view.findViewById(R.id.eng_mine_status);
         LinearLayout rows = view.findViewById(R.id.eng_rows);
         rows.removeAllViews();
+        boolean empty = model.mine != null && model.mine.success && model.mine.data.isEmpty();
+        view.findViewById(R.id.eng_empty_state).setVisibility(empty ? View.VISIBLE : View.GONE);
+        status.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (empty) return;
         if (model.mine == null) {
             status.setText(R.string.eng_loading);
         } else if (!model.mine.success) {
             status.setText(failureMessage(model.mine, true));
-        } else if (model.mine.data.isEmpty()) {
-            status.setText(R.string.eng_empty_favorites);
         } else {
             status.setText(getString(R.string.eng_favorites_count, model.mine.data.size()));
             for (FavoriteItem item : model.mine.data) {

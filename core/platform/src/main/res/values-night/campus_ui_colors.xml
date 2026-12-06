@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="campus_background">#121820</color>
-    <color name="campus_surface">#1B2430</color>
+    <color name="campus_background">#101923</color>
+    <color name="campus_surface">#182635</color>
     <color name="campus_ink">#ECF1F8</color>
     <color name="campus_muted">#ACBCCF</color>
-    <color name="campus_line">#354355</color>
-    <color name="campus_soft">#25364A</color>
-    <color name="campus_action">#AECDF3</color>
+    <color name="campus_line">#31455A</color>
+    <color name="campus_soft">#203950</color>
+    <color name="campus_action">#9ED0FF</color>
     <color name="campus_on_action">#122D49</color>
     <color name="campus_green">#ABD8BE</color>
     <color name="campus_green_soft">#263D34</color>

@@ -16,7 +16,7 @@
                 android:visibility="gone" />
             <TextView android:id="@+id/shell_heading" android:layout_width="0dp" android:layout_height="wrap_content"
                 android:layout_weight="1" android:text="@string/shell_title" android:textColor="@color/campus_ink"
-                android:textSize="21sp" android:textStyle="bold" android:accessibilityHeading="true" />
+                android:textSize="23sp" android:textStyle="bold" android:accessibilityHeading="true" />
             <LinearLayout android:id="@+id/shell_identity" android:layout_width="wrap_content"
                 android:layout_height="48dp" android:clickable="true" android:focusable="true"
                 android:foreground="?android:attr/selectableItemBackground" android:gravity="center_vertical"
@@ -42,7 +42,7 @@
             android:layout_height="1dp" android:background="@color/campus_line" />
         <com.google.android.material.bottomnavigation.BottomNavigationView
             android:id="@+id/shell_navigation" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@color/campus_surface" app:elevation="0dp" app:labelVisibilityMode="labeled"
+            android:background="@color/campus_soft" app:elevation="0dp" app:labelVisibilityMode="labeled"
             app:itemIconTint="@color/shell_nav_item" app:itemTextColor="@color/shell_nav_item"
             app:menu="@menu/shell_tabs" />
     </LinearLayout>

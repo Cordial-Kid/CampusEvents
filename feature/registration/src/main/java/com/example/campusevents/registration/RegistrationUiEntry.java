@@ -1,4 +1,5 @@
 package com.example.campusevents.registration;
+import android.content.Context;
 import android.os.Bundle;
 import androidx.fragment.app.Fragment;
 import com.example.campusevents.contract.registration.*;
@@ -10,8 +11,13 @@ public final class RegistrationUiEntry implements FeatureUiEntry, DetailPanelPro
     private final AttendanceApi attendance;
     private final DataInvalidation invalidation;
     private final Navigator navigator;
+    private final java.util.function.BiConsumer<Context, Long> checkIn;
     public RegistrationUiEntry(RegistrationApi api, AttendanceApi attendance, DataInvalidation invalidation, Navigator navigator) {
-        this.api=api;this.attendance=attendance;this.invalidation=invalidation;this.navigator=navigator;
+        this(api, attendance, invalidation, navigator, null);
+    }
+    public RegistrationUiEntry(RegistrationApi api, AttendanceApi attendance, DataInvalidation invalidation, Navigator navigator,
+                               java.util.function.BiConsumer<Context, Long> checkIn) {
+        this.api=api;this.attendance=attendance;this.invalidation=invalidation;this.navigator=navigator;this.checkIn=checkIn;
     }
     public Set<ScreenKey> screens() { return Collections.singleton(ScreenKey.MY_REGISTRATIONS); }
     public Fragment createScreen(ScreenKey key, RouteArgs args) {
@@ -21,7 +27,7 @@ public final class RegistrationUiEntry implements FeatureUiEntry, DetailPanelPro
     public Set<String> fragmentClassNames() { return Collections.singleton(RegistrationFragment.class.getName()); }
     public Fragment instantiate(String name) {
         if(!name.equals(RegistrationFragment.class.getName())) throw new IllegalArgumentException(name);
-        return new RegistrationFragment(api,attendance,invalidation,navigator);
+        return new RegistrationFragment(api,attendance,invalidation,navigator,checkIn);
     }
     public DetailSlot slot() { return DetailSlot.REGISTRATION; }
     public Fragment createPanel(long id) {

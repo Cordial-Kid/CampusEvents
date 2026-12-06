@@ -31,7 +31,7 @@ public final class AuthActivity extends AppCompatActivity {
         });
         model = new ViewModelProvider(this, new ViewModelProvider.Factory() {
             @Override public <T extends ViewModel> T create(Class<T> type) {
-                return type.cast(new AuthViewModel(((CampusApplication) getApplication()).graph().platform.sessionApi()));
+                return type.cast(new AuthViewModel(((CampusApplication) getApplication()).graph().session));
             }
         }).get(AuthViewModel.class);
         if (!model.initialized) {

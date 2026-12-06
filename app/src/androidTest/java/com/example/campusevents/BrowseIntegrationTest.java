@@ -91,6 +91,7 @@ public final class BrowseIntegrationTest {
         EventRecord event = create("registration", 1, false);
         switchUser(2);
         list();
+        search(event.title);
         waitFor("initial unregistered card", a -> card(a, event.title, "剩余 1 名", "我未报名"));
         waitFor("eligible recommendation", a -> recommended(a, event.title));
 
@@ -102,6 +103,7 @@ public final class BrowseIntegrationTest {
 
         switchUser(3);
         list();
+        search(event.title);
         waitFor("second student isolated and event full", a ->
                 card(a, event.title, "剩余 0 名", "我未报名") && !recommended(a, event.title));
         ApiResult<RegistrationSummary> full = awaitResult(registrations.register(event.id));
@@ -109,6 +111,7 @@ public final class BrowseIntegrationTest {
 
         switchUser(2);
         list();
+        search(event.title);
         await(registrations.cancelRegistration(event.id));
         waitFor("cancel restores capacity and recommendation", a ->
                 card(a, event.title, "剩余 1 名", "我的报名已取消") && recommended(a, event.title));
@@ -122,6 +125,7 @@ public final class BrowseIntegrationTest {
         EventRecord closed = create("closed", 3, true);
         switchUser(2);
         list();
+        search(closed.title);
         waitFor("deadline rejects recommendation", a -> card(a, closed.title, "报名已截止")
                 && !recommended(a, closed.title));
 
@@ -133,6 +137,7 @@ public final class BrowseIntegrationTest {
         EventRecord updated = await(graph.admin.update(event.id, event.version, changed));
         switchUser(2);
         list();
+        search(updated.title);
         waitFor("edited list", a -> card(a, updated.title, "Updated room"));
         scenario.onActivity(a -> a.open(Route.event(ScreenKey.EVENT_DETAIL, event.id)));
         waitFor("detail", a -> content(a, "Updated description")
@@ -145,6 +150,7 @@ public final class BrowseIntegrationTest {
         await(graph.admin.cancel(event.id, updated.version));
         switchUser(2);
         list();
+        search(updated.title);
         waitFor("cancelled activity removed from recommendation", a ->
                 card(a, updated.title, "已取消") && !recommended(a, updated.title));
     }
@@ -170,9 +176,42 @@ public final class BrowseIntegrationTest {
         scenario.onActivity(a -> a.findViewById(R.id.shell_events).performClick());
     }
 
+    private void search(String title) {
+        int id = com.example.campusevents.browse.R.id.browse_search;
+        waitFor("search header", a -> a.findViewById(id) != null);
+        scenario.onActivity(a -> ((TextView) a.findViewById(id)).setText(title));
+    }
+
+    @Test public void clearingEmptyStateResetsKeywordAndCategory() throws Exception {
+        list();
+        int emptyId = com.example.campusevents.browse.R.id.browse_empty_state;
+        int searchId = com.example.campusevents.browse.R.id.browse_search;
+        waitFor("search header", a -> a.findViewById(searchId) != null);
+        scenario.onActivity(a -> a.findViewById(com.example.campusevents.browse.R.id.browse_filter_sport).performClick());
+        search("missing-activity-" + System.nanoTime());
+        waitFor("filtered empty state", a -> {
+            View empty = a.findViewById(emptyId);
+            return empty != null && empty.isShown() && matchingText(empty, "清除筛选"::equals);
+        });
+        scenario.onActivity(a -> a.findViewById(emptyId)
+                .findViewById(com.example.campusevents.platform.R.id.campus_empty_action).performClick());
+        waitFor("both filters cleared", a -> {
+            TextView search = a.findViewById(searchId);
+            android.widget.RadioGroup filters = a.findViewById(com.example.campusevents.browse.R.id.browse_category);
+            return search != null && search.length() == 0 && filters != null
+                    && filters.getCheckedRadioButtonId() == com.example.campusevents.browse.R.id.browse_filter_all;
+        });
+    }
+
     private static boolean card(MainActivity activity, String title, String... parts) {
-        View root = activity.findViewById(com.example.campusevents.browse.R.id.browse_rows);
-        return matchingCard(root, title, parts);
+        View root = activity.findViewById(com.example.campusevents.browse.R.id.browse_timeline);
+        if (!(root instanceof ViewGroup)) return false;
+        ViewGroup list = (ViewGroup) root;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View card = list.getChildAt(i).findViewById(com.example.campusevents.browse.R.id.browse_event_card);
+            if (card != null && cardMatches(card, title, parts)) return true;
+        }
+        return false;
     }
 
     private static boolean recommended(MainActivity activity, String title) {
@@ -184,12 +223,15 @@ public final class BrowseIntegrationTest {
         if (!(root instanceof ViewGroup)) return false;
         ViewGroup list = (ViewGroup) root;
         for (int i = 0; i < list.getChildCount(); i++) {
-            View card = list.getChildAt(i);
-            TextView heading = card.findViewById(com.example.campusevents.platform.R.id.campus_row_title);
-            if (heading != null && title.contentEquals(heading.getText())
-                    && Arrays.stream(parts).allMatch(part -> matchingText(card, text -> text.contains(part)))) return true;
+            if (cardMatches(list.getChildAt(i), title, parts)) return true;
         }
         return false;
+    }
+
+    private static boolean cardMatches(View card, String title, String... parts) {
+        TextView heading = card.findViewById(com.example.campusevents.platform.R.id.campus_row_title);
+        return heading != null && title.contentEquals(heading.getText())
+                && Arrays.stream(parts).allMatch(part -> matchingText(card, text -> text.contains(part)));
     }
 
     private static boolean content(MainActivity activity, String text) {

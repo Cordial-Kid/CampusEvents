@@ -189,6 +189,26 @@ public final class SerialDataAccess implements DataAccess, SessionApi {
         }), true, true);
     }
 
+    /** Mirrors a server-authenticated identity for local notes, favorites and reminders. */
+    public AsyncCall<SessionSnapshot> reflectSession(UserSnapshot account) {
+        return call(() -> runWrite(tx -> {
+            UserSnapshot previous = tx.actor();
+            if (previous == null && account == null) return tx.session();
+            if (account != null) {
+                if (previous != null && previous.userId == account.userId && previous.role == account.role
+                        && previous.displayName.equals(account.displayName)) return tx.session();
+                ContentValues values = new ContentValues();
+                values.put("displayName", account.displayName);
+                values.put("role", account.role.name());
+                if (tx.db().update("users", values, "id=?", new String[]{Long.toString(account.userId)}) == 0) {
+                    values.put("id", account.userId);
+                    tx.db().insertOrThrow("users", null, values);
+                }
+            }
+            return authenticate(tx, account);
+        }), true, true);
+    }
+
     private SessionSnapshot authenticate(TxScope tx, UserSnapshot user) {
         long epoch = tx.sessionEpoch() + 1;
         ContentValues values = new ContentValues();

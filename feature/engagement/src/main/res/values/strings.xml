@@ -9,7 +9,6 @@
     <string name="eng_loading">正在加载我的收藏…</string>
     <string name="eng_loading_favorite">正在加载收藏状态…</string>
     <string name="eng_loading_reminder">正在加载提醒状态…</string>
-    <string name="eng_empty_favorites">还没有收藏活动，去活动列表看看吧</string>
     <string name="eng_favorites_count">共收藏 %1$d 项活动</string>
     <string name="eng_open_event">查看活动</string>
     <string name="eng_event_cancelled">活动已取消</string>

@@ -7,7 +7,11 @@ import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
+import android.text.SpannableString;
 import android.text.TextWatcher;
+import android.text.style.ForegroundColorSpan;
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.RadioGroup;
 import android.view.View;
@@ -16,11 +20,17 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModel;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.recyclerview.widget.ConcatAdapter;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import com.example.campusevents.contract.browse.BrowseTimeline;
 import com.example.campusevents.contract.browse.EventBrowseApi;
 import com.example.campusevents.contract.browse.EventView;
@@ -36,6 +46,7 @@ import com.example.campusevents.contract.session.Role;
 import com.example.campusevents.platform.invalidation.ChangeTopic;
 import com.example.campusevents.platform.invalidation.DataInvalidation;
 import com.example.campusevents.platform.ui.Navigator;
+import com.example.campusevents.platform.ui.CampusEmptyState;
 import com.example.campusevents.platform.ui.CampusListRow;
 import com.example.campusevents.platform.ui.Route;
 import com.example.campusevents.platform.ui.RouteArgs;
@@ -60,6 +71,7 @@ public final class BrowseFragment extends Fragment {
     private BrowseViewModel model;
     private DataInvalidation.Subscription subscription;
     private AlertDialog interestsDialog;
+    private View timelineHeader;
     private long eventId;
     private String keyword = "";
     private int categoryIndex;
@@ -77,13 +89,9 @@ public final class BrowseFragment extends Fragment {
         this.navigator = navigator;
     }
 
-    @Override public android.view.View onCreateView(android.view.LayoutInflater inflater, android.view.ViewGroup parent, Bundle state) {
-        android.view.View content = super.onCreateView(inflater, parent, state);
-        if (getArguments() != null && getArguments().getLong(com.example.campusevents.platform.ui.RouteArgs.EVENT_ID, 0) > 0) return content;
-        android.widget.ScrollView scroll = new android.widget.ScrollView(requireContext());
-        scroll.setFillViewport(true);
-        scroll.addView(content, new android.widget.ScrollView.LayoutParams(-1, -2));
-        return scroll;
+    @Override public View onCreateView(LayoutInflater inflater, ViewGroup parent, Bundle state) {
+        int layout = RouteArgs.fromBundle(getArguments()).eventId == 0 ? R.layout.browse_timeline : R.layout.browse_content;
+        return inflater.inflate(layout, parent, false);
     }
 
     @Override public void onViewCreated(View view, Bundle state) {
@@ -95,11 +103,10 @@ public final class BrowseFragment extends Fragment {
             }
         }).get(BrowseViewModel.class);
 
-        view.findViewById(R.id.browse_refresh).setOnClickListener(button -> reload());
         if (eventId == 0) {
-            configureTimeline(view, state);
-            model.timeline.observe(getViewLifecycleOwner(), result -> renderTimeline(view, result));
+            configureTimeline((SwipeRefreshLayout) view, state);
         } else {
+            view.findViewById(R.id.browse_refresh).setOnClickListener(button -> reload());
             model.detail.observe(getViewLifecycleOwner(), result -> renderDetail(view, result));
         }
         subscription = invalidation.subscribe(change -> {
@@ -114,7 +121,34 @@ public final class BrowseFragment extends Fragment {
         });
     }
 
-    private void configureTimeline(View view, Bundle state) {
+    private void configureTimeline(SwipeRefreshLayout refresh, Bundle state) {
+        RecyclerView list = refresh.findViewById(R.id.browse_timeline);
+        // Inflating the header with this parent asks its LayoutManager for layout parameters.
+        list.setLayoutManager(new LinearLayoutManager(requireContext()));
+        View view = getLayoutInflater().inflate(R.layout.browse_content, list, false);
+        timelineHeader = view;
+        view.setPaddingRelative(0, view.getPaddingTop(), 0, 0);
+        view.findViewById(R.id.browse_rows).setVisibility(View.GONE);
+        BrowseTimelineAdapter activities = new BrowseTimelineAdapter((card, item, student) ->
+                bindActivity(card, item, student, ""));
+        activities.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
+        list.setItemAnimator(null);
+        list.setAdapter(new ConcatAdapter(new TimelineHeaderAdapter(view), activities));
+
+        Runnable manualRefresh = () -> {
+            view.removeCallbacks(searchRequest);
+            refresh.setRefreshing(true);
+            reload();
+        };
+        refresh.setColorSchemeColors(ContextCompat.getColor(requireContext(), com.example.campusevents.platform.R.color.campus_action));
+        refresh.setProgressBackgroundColorSchemeResource(com.example.campusevents.platform.R.color.campus_surface);
+        refresh.setOnRefreshListener(manualRefresh::run);
+        ViewCompat.addAccessibilityAction(list, getString(R.string.browse_refresh_events), (target, args) -> {
+            manualRefresh.run();
+            return true;
+        });
+        view.findViewById(R.id.browse_refresh).setOnClickListener(button -> manualRefresh.run());
+
         view.findViewById(R.id.browse_filters).setVisibility(View.VISIBLE);
         EditText search = view.findViewById(R.id.browse_search);
         View clear = view.findViewById(R.id.browse_clear);
@@ -126,7 +160,9 @@ public final class BrowseFragment extends Fragment {
             recommendationsOpen = state.getBoolean("browse.recommendations");
         }
         for (int i = 0; i < FILTERS.length; i++) {
-            ((TextView) view.findViewById(FILTERS[i])).setText(i == 0 ? getString(R.string.browse_all) : labels[i]);
+            TextView filter = view.findViewById(FILTERS[i]);
+            filter.setText(i == 0 ? getString(R.string.browse_all) : labels[i]);
+            if (i > 0) filter.setTextColor(categoryColor(CATEGORIES[i - 1]));
         }
         group.check(FILTERS[categoryIndex]);
         group.setOnCheckedChangeListener((selection, id) -> {
@@ -162,6 +198,17 @@ public final class BrowseFragment extends Fragment {
             recommendationsOpen = !recommendationsOpen;
             showRecommendations(view);
         });
+        model.timeline.observe(getViewLifecycleOwner(), result -> {
+            if (result != null) refresh.setRefreshing(false);
+            renderTimeline(view, activities, result, () -> {
+                search.setText("");
+                if (categoryIndex != 0) group.check(R.id.browse_filter_all);
+                else {
+                    view.removeCallbacks(searchRequest);
+                    reload();
+                }
+            }, manualRefresh);
+        });
     }
 
     @Override public void onSaveInstanceState(Bundle outState) {
@@ -175,7 +222,7 @@ public final class BrowseFragment extends Fragment {
     @Override public void onResume() {
         super.onResume();
         if (model != null) {
-            model.resetState();
+            if (eventId > 0) model.resetState();
             reload();
         }
     }
@@ -190,13 +237,17 @@ public final class BrowseFragment extends Fragment {
         }
     }
 
-    private void renderTimeline(View view, ApiResult<BrowseTimeline> result) {
-        LinearLayout rows = view.findViewById(R.id.browse_rows);
-        rows.removeAllViews();
+    private void renderTimeline(View view, BrowseTimelineAdapter rows, ApiResult<BrowseTimeline> result,
+                                Runnable clearFilters, Runnable refresh) {
         View recommendations = view.findViewById(R.id.browse_recommendations);
         recommendations.setVisibility(View.GONE);
+        View empty = view.findViewById(R.id.browse_empty_state);
+        empty.setVisibility(View.GONE);
         TextView status = view.findViewById(R.id.browse_status);
-        if (!showResultStatus(view, status, result)) return;
+        if (!showResultStatus(view, status, result)) {
+            rows.submitList(null);
+            return;
+        }
 
         BrowseTimeline timeline = result.data;
         boolean student = timeline.viewer != null && timeline.viewer.role == Role.STUDENT;
@@ -204,19 +255,16 @@ public final class BrowseFragment extends Fragment {
             renderRecommendations(view, timeline);
         }
         if (timeline.events.isEmpty()) {
-            status.setVisibility(View.VISIBLE);
-            status.setText(R.string.browse_empty);
-            return;
+            boolean filtered = !keyword.isEmpty() || categoryIndex != 0;
+            CampusEmptyState.bind(empty, filtered ? com.example.campusevents.platform.R.drawable.campus_icon_search
+                            : com.example.campusevents.platform.R.drawable.campus_icon_grid,
+                    filtered ? R.string.browse_empty : R.string.browse_empty_title,
+                    filtered ? R.string.browse_empty_filtered_message : R.string.browse_empty_message,
+                    filtered ? R.string.browse_clear_filters : R.string.browse_refresh_events,
+                    button -> (filtered ? clearFilters : refresh).run());
+            empty.setVisibility(View.VISIBLE);
         }
-        String previousDate = "";
-        for (EventView item : timeline.events) {
-            String date = BrowsePresentation.format(item.event.startAt, "M月d日 EEEE");
-            if (!date.equals(previousDate)) {
-                addHeading(rows, date);
-                previousDate = date;
-            }
-            addActivity(rows, item, student, "");
-        }
+        rows.show(timeline.events, student);
     }
 
     private void renderDetail(View view, ApiResult<EventView> result) {
@@ -227,7 +275,10 @@ public final class BrowseFragment extends Fragment {
         EventRecord event = item.event;
         View header = getLayoutInflater().inflate(R.layout.browse_event_header, rows, false);
         ((TextView) header.findViewById(R.id.browse_header_title)).setText(event.title);
-        ((TextView) header.findViewById(R.id.browse_header_state)).setText(categoryLabel(event.category) + " · " + statusLabel(item));
+        String category = categoryLabel(event.category);
+        SpannableString state = new SpannableString(category + " · " + statusLabel(item));
+        state.setSpan(new ForegroundColorSpan(categoryColor(event.category)), 0, category.length(), 0);
+        ((TextView) header.findViewById(R.id.browse_header_state)).setText(state);
         ((TextView) header.findViewById(R.id.browse_header_meta)).setText(getString(R.string.browse_header_time,
                 BrowsePresentation.format(event.startAt, DATE_TIME), BrowsePresentation.format(event.endAt, endPattern(event)),
                 event.location, BrowsePresentation.format(event.registrationDeadline, DATE_TIME)));
@@ -315,6 +366,13 @@ public final class BrowseFragment extends Fragment {
         return code;
     }
 
+    private int categoryColor(String code) {
+        int color = com.example.campusevents.platform.R.color.campus_action;
+        if ("SPORT".equals(code)) color = R.color.browse_category_sport;
+        else if ("ACADEMIC".equals(code)) color = R.color.browse_category_academic;
+        return ContextCompat.getColor(requireContext(), color);
+    }
+
     private void renderRecommendations(View view, BrowseTimeline timeline) {
         long userId = timeline.viewer.userId;
         Set<String> interests = readInterests(userId);
@@ -398,37 +456,61 @@ public final class BrowseFragment extends Fragment {
         }
     }
 
-    private void addHeading(LinearLayout container, String text) {
-        TextView heading = addText(container, text);
-        heading.setTextAppearance(android.R.style.TextAppearance_Material_Title);
-        ViewCompat.setAccessibilityHeading(heading, true);
-    }
-
-    private TextView addText(LinearLayout container, String text) {
+    private void addText(LinearLayout container, String text) {
         TextView label = new TextView(requireContext());
         label.setTextAppearance(android.R.style.TextAppearance_Material_Body1);
         label.setText(text);
         int padding = Math.round(8 * getResources().getDisplayMetrics().density);
         label.setPadding(0, padding, 0, padding);
         container.addView(label);
-        return label;
     }
 
     private void addActivity(LinearLayout list, EventView item, boolean student, String recommendation) {
+        View card = getLayoutInflater().inflate(com.example.campusevents.platform.R.layout.campus_list_row, list, false);
+        bindActivity(card, item, student, recommendation);
+        list.addView(card);
+    }
+
+    private void bindActivity(View card, EventView item, boolean student, String recommendation) {
         EventRecord event = item.event;
-        String time = BrowsePresentation.format(event.startAt, recommendation.isEmpty() ? TIME : DATE_TIME)
-                + " – " + BrowsePresentation.format(event.endAt, endPattern(event));
+        boolean timeline = recommendation.isEmpty();
+        String start = BrowsePresentation.format(event.startAt, timeline ? TIME : DATE_TIME);
+        String end = BrowsePresentation.format(event.endAt, endPattern(event));
+        int categoryColor = categoryColor(event.category);
         CampusListRow.Tone tone = BrowsePresentation.status(item) == BrowsePresentation.Status.CANCELLED
                 ? CampusListRow.Tone.WARNING
                 : item.registration.state == ModuleValue.State.READY && item.registration.data.canRegister
                     ? CampusListRow.Tone.POSITIVE : CampusListRow.Tone.NEUTRAL;
-        CampusListRow.add(list, event.title, categoryLabel(event.category), statusLabel(item), tone,
-                time + " · " + event.location, recommendation.isEmpty() ? registrationLabel(item, student) : recommendation,
+        CampusListRow.bind(card, event.title, categoryLabel(event.category), statusLabel(item), tone,
+                timeline ? event.location : start + " – " + end + " · " + event.location,
+                timeline ? registrationLabel(item, student) : recommendation,
                 view -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, event.id)));
+        ((TextView) card.findViewById(com.example.campusevents.platform.R.id.campus_row_category))
+                .setTextColor(categoryColor);
+        if (timeline) CampusListRow.setTime(card, start, end, categoryColor);
+    }
+
+    private static final class TimelineHeaderAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+        private final View header;
+
+        TimelineHeaderAdapter(View header) { this.header = header; }
+
+        @NonNull @Override public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            return new RecyclerView.ViewHolder(header) {};
+        }
+
+        @Override public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {}
+
+        @Override public int getItemCount() { return 1; }
     }
 
     @Override public void onDestroyView() {
-        if (getView() != null) getView().removeCallbacks(searchRequest);
+        if (timelineHeader != null) {
+            timelineHeader.removeCallbacks(searchRequest);
+            timelineHeader = null;
+            RecyclerView list = requireView().findViewById(R.id.browse_timeline);
+            list.setAdapter(null);
+        }
         dismissInterests();
         if (subscription != null) {
             subscription.unsubscribe();

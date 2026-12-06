@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:fillViewport="true" android:clipToPadding="false" android:paddingBottom="16dp">
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
@@ -7,6 +8,13 @@
             android:layout_width="match_parent" android:layout_height="wrap_content" />
         <androidx.fragment.app.FragmentContainerView android:id="@+id/shell_detail_registration_slot"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
+        <com.google.android.material.button.MaterialButton android:id="@+id/shell_attendance_admin"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginStart="16dp" android:layout_marginEnd="16dp"
+            android:minHeight="48dp" android:text="@string/shared_attendance_admin"
+            android:textColor="@color/campus_on_action" android:textStyle="bold"
+            app:backgroundTint="@color/campus_action"
+            android:visibility="gone" />
         <androidx.fragment.app.FragmentContainerView android:id="@+id/shell_detail_engagement_slot"
             android:layout_width="match_parent" android:layout_height="wrap_content" />
         <androidx.fragment.app.FragmentContainerView android:id="@+id/shell_detail_summary_slot"

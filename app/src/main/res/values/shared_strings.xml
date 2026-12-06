@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shared_attendance_admin">管理活动签到</string>
+    <string name="shared_title">活动签到</string>
+    <string name="shared_back">返回</string>
+    <string name="shared_nfc_station">校园活动 NFC 签到台</string>
+</resources>

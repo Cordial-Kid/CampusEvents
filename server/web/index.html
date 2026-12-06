@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'; connect-src 'self'; img-src data:; base-uri 'none'">
+  <link rel="icon" href="data:,">
+  <title>北航活动通 · 联机活动</title>
+  <style>
+    :root { color-scheme: light dark; --bg:#f6f9fc; --surface:#fff; --text:#162435; --muted:#486078; --line:#dbe7f2; --brand:#0f5fa5; --tint:#e6f2fc }
+    @media (prefers-color-scheme:dark) { :root { --bg:#101923; --surface:#182635; --text:#ecf1f8; --muted:#acbccf; --line:#31455a; --brand:#9ed0ff; --tint:#203950 } }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,sans-serif }
+    main { max-width:780px; margin:auto; padding:clamp(24px,6vw,60px) 20px }
+    header { background:var(--tint); border:1px solid var(--line); border-radius:20px; padding:clamp(20px,5vw,36px); margin-bottom:28px }
+    h1 { font-size:clamp(28px,6vw,42px); line-height:1.15; margin:0 0 12px }
+    h2 { margin:0; font-size:22px }
+    h3 { margin:0 0 5px; font-size:18px }
+    p { margin:0; color:var(--muted) }
+    .toolbar { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px }
+    button { min-height:44px; padding:0 14px; border:1px solid var(--line); border-radius:10px; background:var(--surface); color:var(--brand); font:inherit; cursor:pointer }
+    button:focus-visible { outline:2px solid var(--brand); outline-offset:2px }
+    ol { list-style:none; padding:0; margin:0; display:grid; gap:10px }
+    li { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:14px; padding:16px; border:1px solid var(--line); border-radius:14px; background:var(--surface); overflow-wrap:anywhere }
+    time { padding-right:14px; border-right:2px solid var(--line); color:var(--brand); font-weight:650; font-variant-numeric:tabular-nums }
+    @media (max-width:360px) { li { grid-template-columns:1fr; gap:6px } time { padding:0; border:0 } }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <h1>北航活动通</h1>
+      <p>在这里浏览公开活动。报名、签到和审核请在北航活动通 Android App 中操作。</p>
+    </header>
+    <section aria-labelledby="events-title">
+      <div class="toolbar">
+        <h2 id="events-title">联机活动</h2>
+        <button type="button" id="refresh">刷新</button>
+      </div>
+      <p id="status" role="status">正在加载活动…</p>
+      <ol id="events"></ol>
+    </section>
+  </main>
+  <script defer src="./events.js"></script>
+</body>
+</html>

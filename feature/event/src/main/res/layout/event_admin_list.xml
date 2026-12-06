@@ -11,6 +11,9 @@
         <Button android:id="@+id/event_create" android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:text="@string/event_create" />
     </LinearLayout>
+    <Button android:id="@+id/event_import_local" style="@style/CampusTextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="end" android:text="@string/event_import_local" android:visibility="gone" />
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
         android:clipToPadding="false" android:paddingTop="10dp">
         <LinearLayout android:id="@+id/event_rows" android:layout_width="match_parent"

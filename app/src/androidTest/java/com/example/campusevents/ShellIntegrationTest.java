@@ -119,6 +119,30 @@ public final class ShellIntegrationTest {
         scenario.onActivity(a -> a.setRequestedOrientation(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT));
     }
 
+    @Test public void eventTimeIsSelectedInCalendarAndClock() throws Exception {
+        await(graph.platform.sessionApi().login("admin", "Admin123!"));
+        waitForActivity("Admin missing", a -> adminVisible(a));
+        scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
+        int start = com.example.campusevents.event.R.id.event_input_start;
+        waitForActivity("Time selector missing", a -> a.findViewById(start) instanceof android.widget.Button);
+        onView(withId(start)).perform(androidx.test.espresso.action.ViewActions.scrollTo(), click());
+        onView(withId(android.R.id.button1)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+        scenario.onActivity(a -> {
+            androidx.fragment.app.Fragment editor = a.getSupportFragmentManager().findFragmentById(R.id.shell_screen);
+            androidx.fragment.app.DialogFragment dialog = (androidx.fragment.app.DialogFragment)
+                    editor.getChildFragmentManager().findFragmentByTag("event.schedule.clock");
+            assertNotNull(dialog);
+            android.widget.TimePicker clock = dialog.requireDialog().findViewById(com.example.campusevents.event.R.id.event_clock);
+            clock.setHour(16);
+            clock.setMinute(20);
+        });
+        onView(withId(android.R.id.button1)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
+        waitForActivity("Time was not applied", a -> {
+            TextView field = a.findViewById(start);
+            return field != null && field.getText().toString().endsWith("16:20");
+        });
+    }
+
     @After public void restoreDemoData() throws Exception {
         if (scenario != null) scenario.close();
         if (graph == null) return;

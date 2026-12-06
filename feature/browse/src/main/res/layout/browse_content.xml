@@ -65,6 +65,8 @@
         android:accessibilityLiveRegion="polite" android:text="@string/browse_loading" />
     <Button android:id="@+id/browse_refresh" style="@style/CampusTextButton" android:layout_width="wrap_content"
         android:layout_height="wrap_content" android:text="@string/browse_retry" android:visibility="gone" />
+    <include android:id="@+id/browse_empty_state" layout="@layout/campus_empty_state"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" />
     <LinearLayout android:id="@+id/browse_rows" android:layout_width="match_parent"
         android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp" />
 </LinearLayout>

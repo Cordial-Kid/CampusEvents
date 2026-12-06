@@ -14,7 +14,11 @@ public final class CampusDatabase extends SQLiteOpenHelper {
     private final List<SchemaContributor> contributors;
 
     public CampusDatabase(Context context, List<SchemaContributor> contributors) {
-        super(context.getApplicationContext(), NAME, null, VERSION);
+        this(context, contributors, NAME);
+    }
+
+    public CampusDatabase(Context context, List<SchemaContributor> contributors, String name) {
+        super(context.getApplicationContext(), name, null, VERSION);
         this.contributors = new ArrayList<>(contributors);
         Set<String> ids = new HashSet<>();
         for (SchemaContributor contributor : this.contributors) {

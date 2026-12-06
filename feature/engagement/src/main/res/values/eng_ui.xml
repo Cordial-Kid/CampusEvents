@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="eng_retry">重新读取</string>
+    <string name="eng_favorite_short">收藏</string>
+    <string name="eng_favorite_chosen">已收藏</string>
+    <string name="eng_reminder_set">设置提醒</string>
+    <string name="eng_reminder_change">更改提醒</string>
+    <string name="eng_reminder_planned">%1$s 提醒</string>
+    <string name="eng_reminder_waiting">正在安排 %1$s 的提醒</string>
+    <string name="eng_reminder_unavailable">提醒尚未生效，请检查通知和闹钟设置</string>
+    <string name="eng_reminder_delivery_failed">提醒安排失败，请重试</string>
+    <string name="eng_reminder_sent_at">提醒已发送 · %1$s</string>
+    <string name="eng_dialog_cancel">取消</string>
+</resources>

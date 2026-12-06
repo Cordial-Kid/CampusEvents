@@ -1,17 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="vertical" android:paddingTop="16dp" android:paddingBottom="12dp">
-    <TextView android:id="@+id/event_row_title" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:textStyle="bold" android:textSize="18sp" />
-    <TextView android:id="@+id/event_row_description" android:layout_width="match_parent"
-        android:layout_height="wrap_content" android:paddingTop="6dp" />
-    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-        <Button android:id="@+id/event_row_detail" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:text="@string/event_open_detail" />
-        <Button android:id="@+id/event_row_edit" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:text="@string/event_edit" />
-        <Button android:id="@+id/event_row_cancel" android:layout_width="0dp" android:layout_weight="1"
-            android:layout_height="wrap_content" android:text="@string/event_cancel" />
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="10dp"
+    android:gravity="center_vertical" android:background="@drawable/campus_card">
+    <LinearLayout android:id="@+id/event_row_detail" android:layout_width="0dp" android:layout_height="wrap_content"
+        android:layout_weight="1" android:orientation="vertical" android:padding="14dp" android:minHeight="56dp"
+        android:clickable="true" android:focusable="true" android:foreground="?android:attr/selectableItemBackground">
+        <TextView android:id="@+id/event_row_title" style="@style/CampusRowTitle" android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+        <TextView android:id="@+id/event_row_description" style="@style/CampusCaption" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:layout_marginTop="5dp" />
     </LinearLayout>
+    <ImageButton android:id="@+id/event_row_menu" style="@style/CampusIconButton" android:layout_width="48dp"
+        android:layout_height="48dp" android:layout_marginEnd="4dp" android:src="@drawable/campus_icon_more"
+        android:contentDescription="@string/event_row_more" />
 </LinearLayout>

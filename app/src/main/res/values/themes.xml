@@ -1,9 +1,21 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-    <!-- Base application theme. -->
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
     <style name="Base.Theme.CampusEvents" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <!-- <item name="colorPrimary">@color/my_light_primary</item> -->
+        <item name="colorPrimary">@color/campus_action</item>
+        <item name="colorOnPrimary">@color/campus_on_action</item>
+        <item name="colorPrimaryContainer">@color/campus_soft</item>
+        <item name="colorOnPrimaryContainer">@color/campus_ink</item>
+        <item name="colorSecondary">@color/campus_action</item>
+        <item name="colorSecondaryContainer">@color/campus_soft</item>
+        <item name="colorOnSecondaryContainer">@color/campus_action</item>
+        <item name="colorSurface">@color/campus_surface</item>
+        <item name="colorOnSurface">@color/campus_ink</item>
+        <item name="colorOnSurfaceVariant">@color/campus_muted</item>
+        <item name="colorOutline">@color/campus_line</item>
+        <item name="android:windowBackground">@color/campus_background</item>
+        <item name="android:colorBackground">@color/campus_background</item>
+        <item name="android:textColorPrimary">@color/campus_ink</item>
+        <item name="android:textColorSecondary">@color/campus_muted</item>
     </style>
-
     <style name="Theme.CampusEvents" parent="Base.Theme.CampusEvents" />
 </resources>

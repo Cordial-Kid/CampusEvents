@@ -7,46 +7,46 @@
             android:layout_height="wrap_content" android:textSize="24sp" android:textStyle="bold" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
             android:paddingTop="8dp" android:text="@string/event_time_hint" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_title" android:text="活动标题（必填）" />
-        <EditText android:id="@+id/event_input_title" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_title" android:text="活动标题（必填）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_title" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_title_hint" android:inputType="textCapSentences" android:maxLength="100" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_description" android:text="活动介绍（必填）" />
-        <EditText android:id="@+id/event_input_description" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_description" android:text="活动介绍（必填）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_description" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_description_hint" android:inputType="textMultiLine" android:minLines="3" android:maxLength="10000" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_location" android:text="活动地点（必填）" />
-        <EditText android:id="@+id/event_input_location" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_location" android:text="活动地点（必填）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_location" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_location_hint" android:inputType="text" android:maxLength="200" />
-        <EditText android:id="@+id/event_input_category" android:layout_width="match_parent"
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_category" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:visibility="gone" android:hint="@string/event_category_hint" android:inputType="text" android:maxLength="50" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="活动分类" />
         <Spinner android:id="@+id/event_category_choice" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="48dp" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="开始时间（北京时间）" />
-        <EditText android:id="@+id/event_input_start" android:layout_width="match_parent"
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_start" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_start_hint" android:inputType="text" android:singleLine="true" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="结束时间（北京时间）" />
-        <EditText android:id="@+id/event_input_end" android:layout_width="match_parent"
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_end" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_end_hint" android:inputType="text" android:singleLine="true" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="报名截止（北京时间）" />
-        <EditText android:id="@+id/event_input_deadline" android:layout_width="match_parent"
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_deadline" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_deadline_hint" android:inputType="text" android:singleLine="true" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_capacity" android:text="活动名额（必填，正整数）" />
-        <EditText android:id="@+id/event_input_capacity" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_capacity" android:text="活动名额（必填，正整数）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_capacity" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_capacity_hint" android:inputType="number" android:maxLength="10" />
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="来源类型" android:paddingTop="12dp" />
         <Spinner android:id="@+id/event_input_source_type" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:minHeight="48dp" android:contentDescription="来源类型" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_source_name" android:text="来源说明（必填）" />
-        <EditText android:id="@+id/event_input_source_name" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_source_name" android:text="来源说明（必填）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_source_name" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_source_name_hint" android:inputType="text" android:maxLength="200" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:paddingTop="12dp" android:labelFor="@id/event_input_source_url" android:text="来源链接（官方发布必填）" />
-        <EditText android:id="@+id/event_input_source_url" android:layout_width="match_parent"
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" style="@style/CampusCaption" android:paddingTop="14dp" android:labelFor="@id/event_input_source_url" android:text="来源链接（官方发布必填）" />
+        <EditText style="@style/CampusInput" android:id="@+id/event_input_source_url" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:hint="@string/event_source_url_hint" android:inputType="textUri" android:maxLength="2000" />
-        <Button android:id="@+id/event_reload" android:layout_width="match_parent"
+        <Button android:id="@+id/event_reload" style="@style/CampusTextButton" android:layout_width="wrap_content"
             android:layout_height="wrap_content" android:text="重新读取活动" />
     </LinearLayout>
 </ScrollView>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp">
-        <TextView android:id="@+id/event_editor_status" android:layout_width="match_parent"
+        <TextView android:id="@+id/event_editor_status" style="@style/CampusCaption" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" />
         <Button android:id="@+id/event_save" android:layout_width="match_parent"
             android:layout_height="wrap_content" android:text="@string/event_save" />

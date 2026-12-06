@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="shell_back_label">返回上一页</string>
+    <string name="shell_account_title">账号</string>
+    <string name="shell_role_admin">管理员</string>
+    <string name="shell_role_student">学生</string>
+    <string name="shell_create_title">新增活动</string>
+    <string name="shell_edit_title">编辑活动</string>
+    <string name="shell_detail_title">活动详情</string>
+</resources>

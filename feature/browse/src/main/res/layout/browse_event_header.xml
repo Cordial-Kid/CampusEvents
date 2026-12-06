@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:padding="16dp" android:background="@drawable/campus_card">
+    <TextView android:id="@+id/browse_header_state" style="@style/CampusCaption"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="@color/campus_action" />
+    <TextView android:id="@+id/browse_header_title" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="5dp" android:textSize="24sp" android:textStyle="bold"
+        android:textColor="@color/campus_ink" android:accessibilityHeading="true" />
+    <TextView android:id="@+id/browse_header_meta" style="@style/CampusCaption"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:lineSpacingExtra="3dp" />
+    <TextView android:id="@+id/browse_header_description" android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:layout_marginTop="12dp" android:maxLines="2" android:ellipsize="end" android:textSize="15sp" />
+    <Button android:id="@+id/browse_header_more" style="@style/CampusTextButton"
+        android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:text="@string/browse_expand_description" android:visibility="gone" />
+    <TextView android:id="@+id/browse_header_source" style="@style/CampusCaption"
+        android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" />
+    <Button android:id="@+id/browse_header_link" style="@style/CampusTextButton" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="@string/browse_open_source" android:visibility="gone" />
+</LinearLayout>

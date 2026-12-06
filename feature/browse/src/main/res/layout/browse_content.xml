@@ -1,87 +1,70 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:padding="16dp">
-
-    <LinearLayout
-        android:id="@+id/browse_filters"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <EditText
-            android:id="@+id/browse_search"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:hint="@string/browse_search_hint"
-            android:imeOptions="actionSearch"
-            android:importantForAutofill="no"
-            android:inputType="text"
-            android:saveEnabled="false"
-            android:singleLine="true" />
-
-        <Spinner
-            android:id="@+id/browse_category"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:contentDescription="@string/browse_category"
-            android:saveEnabled="false" />
-
-        <Button
-            android:id="@+id/browse_apply_filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/browse_apply_filter" />
+    android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical"
+    android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="14dp" android:paddingBottom="8dp"
+    android:focusableInTouchMode="true">
+    <LinearLayout android:id="@+id/browse_filters" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="48dp"
+            android:gravity="center_vertical" android:background="@drawable/campus_card"
+            android:paddingStart="12dp" android:paddingEnd="4dp">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/campus_icon_search"
+                android:importantForAccessibility="no" />
+            <EditText android:id="@+id/browse_search" android:layout_width="0dp"
+                android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="10dp"
+                android:padding="0dp" android:background="@null" android:inputType="text" android:imeOptions="actionSearch"
+                android:singleLine="true" android:textSize="15sp" android:hint="@string/browse_search_hint"
+                android:textColorHint="@color/campus_muted" android:importantForAutofill="no" android:saveEnabled="false" />
+            <ImageButton android:id="@+id/browse_clear" style="@style/CampusIconButton"
+                android:layout_width="48dp" android:layout_height="48dp" android:visibility="gone"
+                android:src="@drawable/campus_icon_clear" android:contentDescription="@string/browse_clear_search" />
+        </LinearLayout>
+        <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_marginTop="12dp" android:scrollbars="none">
+            <RadioGroup android:id="@+id/browse_category" android:layout_width="wrap_content"
+                android:layout_height="wrap_content" android:orientation="horizontal">
+                <RadioButton android:id="@+id/browse_filter_all" android:layout_width="wrap_content"
+                    android:layout_height="48dp" android:minWidth="64dp" android:layout_marginEnd="8dp"
+                    android:button="@null" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:foreground="?android:attr/selectableItemBackground" android:saveEnabled="false"
+                    android:background="@drawable/browse_filter_background" android:textColor="@color/campus_action" />
+                <RadioButton android:id="@+id/browse_filter_tech" android:layout_width="wrap_content"
+                    android:layout_height="48dp" android:minWidth="64dp" android:layout_marginEnd="8dp"
+                    android:button="@null" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:foreground="?android:attr/selectableItemBackground" android:saveEnabled="false"
+                    android:background="@drawable/browse_filter_background" android:textColor="@color/campus_action" />
+                <RadioButton android:id="@+id/browse_filter_sport" android:layout_width="wrap_content"
+                    android:layout_height="48dp" android:minWidth="64dp" android:layout_marginEnd="8dp"
+                    android:button="@null" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:foreground="?android:attr/selectableItemBackground" android:saveEnabled="false"
+                    android:background="@drawable/browse_filter_background" android:textColor="@color/campus_action" />
+                <RadioButton android:id="@+id/browse_filter_academic" android:layout_width="wrap_content"
+                    android:layout_height="48dp" android:minWidth="64dp" android:layout_marginEnd="8dp"
+                    android:button="@null" android:gravity="center" android:paddingStart="12dp" android:paddingEnd="12dp"
+                    android:foreground="?android:attr/selectableItemBackground" android:saveEnabled="false"
+                    android:background="@drawable/browse_filter_background" android:textColor="@color/campus_action" />
+            </RadioGroup>
+        </HorizontalScrollView>
     </LinearLayout>
-
-    <Button
-        android:id="@+id/browse_refresh"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="@string/browse_refresh" />
-
-    <LinearLayout
-        android:id="@+id/browse_recommendations"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="16dp"
-        android:orientation="vertical"
-        android:visibility="gone">
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="@string/browse_recommendations"
-            android:textAppearance="@android:style/TextAppearance.Material.Title" />
-
-        <Button
-            android:id="@+id/browse_edit_interests"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/browse_edit_interests" />
-
-        <LinearLayout
-            android:id="@+id/browse_recommendation_rows"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical" />
+    <LinearLayout android:id="@+id/browse_recommendations" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:visibility="gone">
+        <Button android:id="@+id/browse_recommendation_toggle" style="@style/CampusTextButton"
+            android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical|start"
+            android:drawableEnd="@drawable/campus_icon_down" android:text="@string/browse_recommendations" />
+        <LinearLayout android:id="@+id/browse_recommendation_body" android:layout_width="match_parent"
+            android:layout_height="wrap_content" android:orientation="vertical" android:visibility="gone">
+            <Button android:id="@+id/browse_edit_interests" style="@style/CampusTextButton"
+                android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="end" android:text="@string/browse_edit_interests" />
+            <LinearLayout android:id="@+id/browse_recommendation_rows" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="vertical" />
+        </LinearLayout>
     </LinearLayout>
-
-    <TextView
-        android:id="@+id/browse_status"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:accessibilityLiveRegion="polite"
-        android:text="@string/browse_loading"
-        android:textAppearance="@android:style/TextAppearance.Material.Body1" />
-
-    <LinearLayout
-        android:id="@+id/browse_rows"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical" />
+    <TextView android:id="@+id/browse_status" style="@style/CampusCaption" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:layout_marginTop="14dp"
+        android:accessibilityLiveRegion="polite" android:text="@string/browse_loading" />
+    <Button android:id="@+id/browse_refresh" style="@style/CampusTextButton" android:layout_width="wrap_content"
+        android:layout_height="wrap_content" android:text="@string/browse_retry" android:visibility="gone" />
+    <LinearLayout android:id="@+id/browse_rows" android:layout_width="match_parent"
+        android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="8dp" />
 </LinearLayout>

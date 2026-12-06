@@ -69,7 +69,10 @@ public class SummaryIntegrationTest {
 
     private void openDetail() {
         scenario.onActivity(a -> a.open(Route.event(ScreenKey.EVENT_DETAIL, eventId)));
-        waitFor(a -> notes(a) != null && notes(a).isEnabled());
+        int toggle = com.example.campusevents.summary.R.id.summary_toggle;
+        waitFor(a -> a.findViewById(toggle) != null);
+        scenario.onActivity(a -> a.findViewById(toggle).performClick());
+        waitFor(a -> notes(a) != null && notes(a).isShown() && notes(a).isEnabled());
     }
     private EditText notes(MainActivity a) { return a.findViewById(com.example.campusevents.summary.R.id.summary_notes); }
     private EditText summary(MainActivity a) { return a.findViewById(com.example.campusevents.summary.R.id.summary_result); }

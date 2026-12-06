@@ -1,25 +1,49 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/shell_main" android:layout_width="match_parent" android:layout_height="match_parent">
- <LinearLayout android:id="@+id/shell_content" android:layout_gravity="center_horizontal" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
-  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-   <Button android:id="@+id/shell_back" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="48dp" android:text="← 返回" android:contentDescription="返回上一页" android:visibility="gone" />
-   <TextView android:id="@+id/shell_heading" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/shell_title" android:textSize="20sp" android:textStyle="bold" android:padding="8dp" />
-  </LinearLayout>
-  <TextView android:id="@+id/shell_session_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shell_loading" android:visibility="gone" android:accessibilityLiveRegion="polite" />
-  <LinearLayout android:id="@+id/shell_identity" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
-   <TextView android:id="@+id/shell_account_name" android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="8dp" android:text="@string/shell_guest" android:textSize="16sp" />
-   <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content">
-    <Button android:id="@+id/shell_login" style="?android:attr/buttonBarButtonStyle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/shell_login" />
-    <Button android:id="@+id/shell_register" style="?android:attr/buttonBarButtonStyle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="@string/shell_register" />
-    <Button android:id="@+id/shell_logout" style="?android:attr/buttonBarButtonStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/shell_logout" android:visibility="gone" />
-   </LinearLayout>
-  </LinearLayout>
-  <androidx.fragment.app.FragmentContainerView android:id="@+id/shell_screen" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
-  <LinearLayout android:id="@+id/shell_navigation" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical">
-   <Button android:id="@+id/shell_events" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:textSize="14sp" android:text="活动" />
-   <Button android:id="@+id/shell_registrations" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:textSize="14sp" android:text="报名" />
-   <Button android:id="@+id/shell_favorites" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:textSize="14sp" android:text="收藏" />
-   <Button android:id="@+id/shell_admin" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp" android:minWidth="0dp" android:paddingLeft="4dp" android:paddingRight="4dp" android:textSize="14sp" android:text="管理" />
-  </LinearLayout>
- </LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/shell_main" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/campus_surface">
+
+    <LinearLayout android:id="@+id/shell_content" android:layout_width="match_parent"
+        android:layout_height="match_parent" android:layout_gravity="center_horizontal" android:orientation="vertical">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:minHeight="60dp" android:paddingStart="16dp" android:paddingEnd="12dp"
+            android:gravity="center_vertical" android:background="@color/campus_surface">
+            <ImageButton android:id="@+id/shell_back" style="@style/CampusIconButton"
+                android:layout_width="48dp" android:layout_height="48dp"
+                android:src="@drawable/campus_icon_back" android:contentDescription="@string/shell_back_label"
+                android:visibility="gone" />
+            <TextView android:id="@+id/shell_heading" android:layout_width="0dp" android:layout_height="wrap_content"
+                android:layout_weight="1" android:text="@string/shell_title" android:textColor="@color/campus_ink"
+                android:textSize="21sp" android:textStyle="bold" android:accessibilityHeading="true" />
+            <LinearLayout android:id="@+id/shell_identity" android:layout_width="wrap_content"
+                android:layout_height="48dp" android:clickable="true" android:focusable="true"
+                android:foreground="?android:attr/selectableItemBackground" android:gravity="center_vertical"
+                android:paddingStart="10dp" android:paddingEnd="8dp">
+                <ImageView android:layout_width="22dp" android:layout_height="22dp"
+                    android:src="@drawable/campus_icon_account" android:importantForAccessibility="no" />
+                <TextView android:id="@+id/shell_account_name" style="@style/CampusCaption"
+                    android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp" android:maxWidth="88dp" android:maxLines="1"
+                    android:ellipsize="end" android:text="@string/shell_login" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <View android:layout_width="match_parent" android:layout_height="1dp" android:background="@color/campus_line" />
+        <TextView android:id="@+id/shell_session_status" style="@style/CampusCaption"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:padding="12dp" android:background="@color/campus_soft" android:visibility="gone"
+            android:accessibilityLiveRegion="polite" />
+        <androidx.fragment.app.FragmentContainerView android:id="@+id/shell_screen"
+            android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+            android:background="@color/campus_background" />
+        <View android:id="@+id/shell_nav_line" android:layout_width="match_parent"
+            android:layout_height="1dp" android:background="@color/campus_line" />
+        <com.google.android.material.bottomnavigation.BottomNavigationView
+            android:id="@+id/shell_navigation" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/campus_surface" app:elevation="0dp" app:labelVisibilityMode="labeled"
+            app:itemIconTint="@color/shell_nav_item" app:itemTextColor="@color/shell_nav_item"
+            app:menu="@menu/shell_tabs" />
+    </LinearLayout>
 </FrameLayout>

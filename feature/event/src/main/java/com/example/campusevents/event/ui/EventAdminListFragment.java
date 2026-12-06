@@ -4,7 +4,7 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import androidx.appcompat.widget.PopupMenu;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -69,7 +69,7 @@ public final class EventAdminListFragment extends Fragment {
         calls.add(reads.list(new EventFilter()).enqueue(result -> {
             if (rows == null || sequence != requestSequence) return;
             if (!result.success) {
-                status.setText(result.code + " · " + result.message);
+                status.setText(result.message);
                 return;
             }
             model.events = result.data;
@@ -87,29 +87,37 @@ public final class EventAdminListFragment extends Fragment {
             ((TextView) row.findViewById(R.id.event_row_title)).setText(event.title);
             ((TextView) row.findViewById(R.id.event_row_description)).setText(
                     format.format(new Date(event.startAt)) + " · " + event.location
-                    + "\n名额 " + event.capacity + " · " + event.status + " · 版本 " + event.version);
+                    + "\n" + (event.status == EventStatus.CANCELLED ? "已取消" : "名额 " + event.capacity));
             row.findViewById(R.id.event_row_detail).setOnClickListener(v -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, event.id)));
-            Button edit = row.findViewById(R.id.event_row_edit);
-            Button cancel = row.findViewById(R.id.event_row_cancel);
+            View menu = row.findViewById(R.id.event_row_menu);
             boolean editable = event.status == EventStatus.ACTIVE && event.startAt > System.currentTimeMillis();
-            edit.setEnabled(editable);
-            cancel.setEnabled(editable);
-            edit.setOnClickListener(v -> navigator.open(Route.event(ScreenKey.ADMIN_EDIT, event.id)));
-            cancel.setOnClickListener(v -> confirmCancel(event));
+            menu.setVisibility(editable ? View.VISIBLE : View.GONE);
+            menu.setOnClickListener(anchor -> {
+                PopupMenu actions = new PopupMenu(requireContext(), anchor);
+                actions.getMenu().add(R.string.event_edit).setOnMenuItemClickListener(item -> {
+                    navigator.open(Route.event(ScreenKey.ADMIN_EDIT, event.id));
+                    return true;
+                });
+                actions.getMenu().add(R.string.event_cancel).setOnMenuItemClickListener(item -> {
+                    confirmCancel(event);
+                    return true;
+                });
+                actions.show();
+            });
             rows.addView(row);
         }
     }
 
     private void confirmCancel(EventRecord event) {
         activeDialog = new AlertDialog.Builder(requireContext()).setTitle("取消活动")
-                .setMessage("确认取消“" + event.title + "”？有效报名和待提醒将在同一事务中关闭。")
+                .setMessage("确认取消“" + event.title + "”？已有报名和提醒也会取消。")
                 .setNegativeButton("返回", null)
                 .setPositiveButton("确认取消", (dialog, which) -> {
                     status.setText("正在取消…");
                     calls.add(admin.cancel(event.id, event.version).enqueue(result -> {
                         if (status == null) return;
                         if (result.success) refresh();
-                        else status.setText(result.code + " · " + result.message);
+                        else status.setText(result.message);
                     }));
                 }).show();
     }

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="CampusRowTitle">
+        <item name="android:textColor">@color/campus_ink</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textStyle">bold</item>
+    </style>
+    <style name="CampusCaption">
+        <item name="android:textColor">@color/campus_muted</item>
+        <item name="android:textSize">13sp</item>
+    </style>
+    <style name="CampusTextButton" parent="Widget.AppCompat.Button.Borderless">
+        <item name="android:textColor">@color/campus_action</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textSize">14sp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">12dp</item>
+    </style>
+    <style name="CampusIconButton">
+        <item name="android:background">?android:attr/selectableItemBackgroundBorderless</item>
+        <item name="android:scaleType">center</item>
+        <item name="android:padding">8dp</item>
+    </style>
+    <style name="CampusInput">
+        <item name="android:background">@drawable/campus_field</item>
+        <item name="android:padding">12dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:textColor">@color/campus_ink</item>
+        <item name="android:textColorHint">@color/campus_muted</item>
+        <item name="android:textSize">15sp</item>
+    </style>
+</resources>

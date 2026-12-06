@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reg_retry">重新读取</string>
+    <string name="reg_sign_up">立即报名</string>
+    <string name="reg_check_in">活动签到</string>
+    <string name="reg_cancel_sign_up">取消报名</string>
+    <string name="reg_confirm_cancel">确认取消这次报名？</string>
+    <string name="reg_rating_label">活动评分</string>
+    <string name="reg_feedback_hint">写下你对这次活动的反馈</string>
+    <string name="reg_save_feedback">保存反馈</string>
+    <string name="reg_feedback_open">填写反馈</string>
+    <string name="reg_feedback_edit">编辑反馈</string>
+    <string name="reg_feedback_close">收起反馈</string>
+</resources>

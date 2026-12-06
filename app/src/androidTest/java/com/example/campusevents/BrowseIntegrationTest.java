@@ -172,13 +172,24 @@ public final class BrowseIntegrationTest {
 
     private static boolean card(MainActivity activity, String title, String... parts) {
         View root = activity.findViewById(com.example.campusevents.browse.R.id.browse_rows);
-        return matchingText(root, text -> text.contains(title)
-                && Arrays.stream(parts).allMatch(text::contains));
+        return matchingCard(root, title, parts);
     }
 
     private static boolean recommended(MainActivity activity, String title) {
         View root = activity.findViewById(com.example.campusevents.browse.R.id.browse_recommendation_rows);
-        return matchingText(root, text -> text.contains(title) && text.contains("当前可报名"));
+        return matchingCard(root, title, "当前可报名");
+    }
+
+    private static boolean matchingCard(View root, String title, String... parts) {
+        if (!(root instanceof ViewGroup)) return false;
+        ViewGroup list = (ViewGroup) root;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View card = list.getChildAt(i);
+            TextView heading = card.findViewById(com.example.campusevents.platform.R.id.campus_row_title);
+            if (heading != null && title.contentEquals(heading.getText())
+                    && Arrays.stream(parts).allMatch(part -> matchingText(card, text -> text.contains(part)))) return true;
+        }
+        return false;
     }
 
     private static boolean content(MainActivity activity, String text) {

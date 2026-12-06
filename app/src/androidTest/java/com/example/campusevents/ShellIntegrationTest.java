@@ -77,7 +77,7 @@ public final class ShellIntegrationTest {
 
     @Test public void editorGuardsNavigationAndRestoresDraft() throws Exception {
         await(graph.platform.sessionApi().login("admin", "Admin123!"));
-        waitForActivity("Administrator session missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
+        waitForActivity("Administrator session missing", a -> adminVisible(a));
         scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
         waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_input_title) != null);
         scenario.onActivity(a -> {
@@ -104,7 +104,7 @@ public final class ShellIntegrationTest {
 
     @Test public void editorSaveStaysVisibleInLandscapeAndWithKeyboard() throws Exception {
         await(graph.platform.sessionApi().login("admin", "Admin123!"));
-        waitForActivity("Admin missing", a -> a.findViewById(R.id.shell_admin).getVisibility() == View.VISIBLE);
+        waitForActivity("Admin missing", a -> adminVisible(a));
         scenario.onActivity(a -> a.open(Route.to(ScreenKey.ADMIN_CREATE)));
         waitForActivity("Editor missing", a -> a.findViewById(com.example.campusevents.event.R.id.event_save) != null);
         onView(withId(com.example.campusevents.event.R.id.event_save)).check(matches(isDisplayed()));
@@ -151,7 +151,7 @@ public final class ShellIntegrationTest {
         selectIdentity("管理员 · 管理员", true);
         onView(withId(R.id.shell_admin)).check(matches(isDisplayed()));
         selectIdentity("学生甲 · 学生", false);
-        onView(withId(R.id.shell_admin)).check(matches(withEffectiveVisibility(GONE)));
+        scenario.onActivity(a -> assertTrue(!adminVisible(a)));
         waitForActivity("Student event screen was not restored after switching", activity ->
                 activity.getSupportFragmentManager().findFragmentById(R.id.shell_screen) != null);
     }
@@ -212,9 +212,8 @@ public final class ShellIntegrationTest {
 
         scenario.moveToState(Lifecycle.State.RESUMED);
         waitForActivity("Background identity change was not reflected on resume", activity -> {
-            View admin = activity.findViewById(R.id.shell_admin);
             TextView identity = activity.findViewById(R.id.shell_account_name);
-            return activity.hasWindowFocus() && admin.getVisibility() == View.VISIBLE
+            return activity.hasWindowFocus() && adminVisible(activity)
                     && "管理员 · 管理员".contentEquals(identity.getText())
                     && activity.getSupportFragmentManager().findFragmentById(R.id.shell_screen) != null;
         });
@@ -224,14 +223,19 @@ public final class ShellIntegrationTest {
                 activity.findViewById(com.example.campusevents.event.R.id.event_create) != null);
     }
 
+    private static boolean adminVisible(MainActivity activity) {
+        com.google.android.material.bottomnavigation.BottomNavigationView navigation =
+                activity.findViewById(R.id.shell_navigation);
+        return navigation.getMenu().findItem(R.id.shell_admin).isVisible();
+    }
+
     private void selectIdentity(String label, boolean administrator) throws Exception {
         await(graph.platform.sessionApi().login(administrator ? "admin" : "student_a",
                 administrator ? "Admin123!" : "Student123!"));
         waitForActivity("Authenticated account was not applied", activity -> {
             TextView account = activity.findViewById(R.id.shell_account_name);
-            View admin = activity.findViewById(R.id.shell_admin);
             return label.contentEquals(account.getText())
-                    && (admin.getVisibility() == View.VISIBLE) == administrator;
+                    && adminVisible(activity) == administrator;
         });
     }
 
@@ -289,15 +293,13 @@ public final class ShellIntegrationTest {
             Fragment current = fragments.findFragmentById(R.id.shell_screen);
             TextView identity = activity.findViewById(R.id.shell_account_name);
             TextView status = activity.findViewById(R.id.shell_session_status);
-            View admin = activity.findViewById(R.id.shell_admin);
             diagnostics.set("fragment=" + (current == null ? "null" : current.getClass().getName())
                     + ", fragmentResumed=" + (current != null && current.isResumed())
                     + ", stateSaved=" + fragments.isStateSaved()
                     + ", lifecycle=" + activity.getLifecycle().getCurrentState()
                     + ", status=" + status.getText()
                     + ", identity=" + identity.getText()
-                    + ", administratorVisibility=" + admin.getVisibility()
-                    + ", administratorClickable=" + admin.isClickable()
+                    + ", administratorVisible=" + adminVisible(activity)
                     + ", windowFocus=" + activity.hasWindowFocus()
                     + ", createView=" + activity.findViewById(com.example.campusevents.event.R.id.event_create));
         });

@@ -11,6 +11,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.view.*;
 
 import com.example.campusevents.bootstrap.AppGraph;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.example.campusevents.contract.common.*;
 import com.example.campusevents.contract.session.*;
 import com.example.campusevents.platform.invalidation.*;
@@ -32,6 +33,8 @@ public final class MainActivity extends AppCompatActivity {
     private Route deferredRoute;
     private boolean deferredRoot;
     private long restoredEpoch = -1;
+    private ScreenKey rootScreen = ScreenKey.EVENT_LIST;
+    private BottomNavigationView navigation;
 
     @Override protected void onCreate(Bundle savedState) {
         graph = ((CampusApplication) getApplication()).graph();
@@ -46,12 +49,10 @@ public final class MainActivity extends AppCompatActivity {
                 getWindow(), findViewById(R.id.shell_main));
         systemBars.setAppearanceLightStatusBars(lightTheme);
         systemBars.setAppearanceLightNavigationBars(lightTheme);
-        int contentPadding = Math.round(12 * getResources().getDisplayMetrics().density);
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.shell_main), (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.ime());
-            v.setPadding(bars.left + contentPadding, bars.top + contentPadding,
-                    bars.right + contentPadding, bars.bottom + contentPadding);
-            return insets;
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
         });
         findViewById(R.id.shell_main).addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             View content = findViewById(R.id.shell_content);
@@ -61,7 +62,10 @@ public final class MainActivity extends AppCompatActivity {
                 content.requestLayout();
             }
         });
+        navigation = findViewById(R.id.shell_navigation);
+        findViewById(R.id.shell_identity).setEnabled(false);
         if (savedState != null) {
+            rootScreen = ScreenKey.valueOf(savedState.getString("rootScreen", ScreenKey.EVENT_LIST.name()));
             restoredEpoch = savedState.getLong("screenEpoch", -1);
             pendingEventId = savedState.getLong("pendingEventId");
             pendingRecipient = savedState.getLong("pendingRecipient");
@@ -75,10 +79,15 @@ public final class MainActivity extends AppCompatActivity {
         } else {
             captureNotification(getIntent());
         }
-        findViewById(R.id.shell_events).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.EVENT_LIST)));
-        findViewById(R.id.shell_registrations).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.MY_REGISTRATIONS)));
-        findViewById(R.id.shell_favorites).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.MY_FAVORITES)));
-        findViewById(R.id.shell_admin).setOnClickListener(v -> requestLeave(() -> root(ScreenKey.ADMIN_LIST)));
+        navigation.setOnItemSelectedListener(item -> {
+            ScreenKey target = ScreenKey.EVENT_LIST;
+            int id = item.getItemId();
+            if (id == R.id.shell_registrations) target = ScreenKey.MY_REGISTRATIONS;
+            if (id == R.id.shell_favorites) target = ScreenKey.MY_FAVORITES;
+            if (id == R.id.shell_admin) target = ScreenKey.ADMIN_LIST;
+            if (rootScreen != target) root(target);
+            return true;
+        });
         findViewById(R.id.shell_back).setOnClickListener(v -> getOnBackPressedDispatcher().onBackPressed());
         getSupportFragmentManager().addOnBackStackChangedListener(() -> updateBackButton());
         updateBackButton();
@@ -96,28 +105,45 @@ public final class MainActivity extends AppCompatActivity {
                 loadSession(true);
             }
         });
-        findViewById(R.id.shell_login).setOnClickListener(v -> openAuth(false));
-        findViewById(R.id.shell_register).setOnClickListener(v -> openAuth(true));
-        findViewById(R.id.shell_logout).setOnClickListener(v -> requestLeave(() ->
-                new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle(R.string.shell_logout_title).setMessage(R.string.shell_logout_message)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(R.string.shell_logout, (dialog, which) -> logout()).show()));
+        findViewById(R.id.shell_identity).setOnClickListener(v -> openAccount());
         loadSession(false);
     }
 
+    private void openAccount() {
+        if (session == null || checkingSession || switching) return;
+        requestLeave(() -> {
+            boolean loggedIn = session.user != null;
+            new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                    .setTitle(loggedIn ? accountLabel() : getString(R.string.shell_account_title))
+                    .setItems(loggedIn
+                            ? new CharSequence[]{getString(R.string.shell_logout)}
+                            : new CharSequence[]{getString(R.string.shell_login), getString(R.string.shell_register)},
+                            (dialog, choice) -> {
+                                if (!loggedIn) {
+                                    openAuth(choice == 1);
+                                } else {
+                                    new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                                            .setTitle(R.string.shell_logout_title).setMessage(R.string.shell_logout_message)
+                                            .setNegativeButton(android.R.string.cancel, null)
+                                            .setPositiveButton(R.string.shell_logout, (confirmation, which) -> logout())
+                                            .show();
+                                }
+                            }).show();
+        });
+    }
+
     private void openAuth(boolean register) {
-        requestLeave(() -> startActivity(new Intent(this, com.example.campusevents.ui.AuthActivity.class)
-                .putExtra(com.example.campusevents.ui.AuthActivity.REGISTER, register)));
+        startActivity(new Intent(this, com.example.campusevents.ui.AuthActivity.class)
+                .putExtra(com.example.campusevents.ui.AuthActivity.REGISTER, register));
     }
 
     private void logout() {
         if (switching) return;
         switching = true;
-        findViewById(R.id.shell_logout).setEnabled(false);
+        findViewById(R.id.shell_identity).setEnabled(false);
         calls.add(graph.platform.sessionApi().logout().enqueue(result -> {
             switching = false;
-            findViewById(R.id.shell_logout).setEnabled(true);
+            findViewById(R.id.shell_identity).setEnabled(true);
             if (!result.success) status(result.message);
         }));
     }
@@ -151,26 +177,53 @@ public final class MainActivity extends AppCompatActivity {
         }));
     }
 
+    private String accountLabel() {
+        return getString(R.string.shell_account, session.user.displayName,
+                session.user.role == Role.ADMIN ? getString(R.string.shell_role_admin) : getString(R.string.shell_role_student));
+    }
+
     private void renderIdentity() {
         boolean loggedIn = session.user != null;
-        ((TextView) findViewById(R.id.shell_account_name)).setText(loggedIn
-                ? getString(R.string.shell_account, session.user.displayName, session.user.role == Role.ADMIN ? "管理员" : "学生")
-                : getString(R.string.shell_guest));
-        findViewById(R.id.shell_login).setVisibility(loggedIn ? View.GONE : View.VISIBLE);
-        findViewById(R.id.shell_register).setVisibility(loggedIn ? View.GONE : View.VISIBLE);
-        findViewById(R.id.shell_logout).setVisibility(loggedIn ? View.VISIBLE : View.GONE);
-        findViewById(R.id.shell_admin).setVisibility(loggedIn && session.user.role == Role.ADMIN ? View.VISIBLE : View.GONE);
-        status(loggedIn ? "" : getString(R.string.shell_login_required));
+        ((TextView) findViewById(R.id.shell_account_name)).setText(loggedIn ? accountLabel() : getString(R.string.shell_login));
+        View account = findViewById(R.id.shell_identity);
+        account.setEnabled(!switching);
+        account.setContentDescription(loggedIn ? accountLabel() : getString(R.string.shell_account_title));
+        navigation.getMenu().findItem(R.id.shell_admin).setVisible(loggedIn && session.user.role == Role.ADMIN);
+        updateBackButton();
+        status("");
     }
 
     private void updateBackButton() {
         int count = getSupportFragmentManager().getBackStackEntryCount();
         findViewById(R.id.shell_back).setVisibility(count > 0 ? View.VISIBLE : View.GONE);
-        String screen = count > 0 ? getSupportFragmentManager().getBackStackEntryAt(count - 1).getName() : "";
-        boolean editing = "ADMIN_CREATE".equals(screen) || "ADMIN_EDIT".equals(screen);
-        findViewById(R.id.shell_navigation).setVisibility(editing ? View.GONE : View.VISIBLE);
-        findViewById(R.id.shell_identity).setVisibility(editing ? View.GONE : View.VISIBLE);
-        ((TextView) findViewById(R.id.shell_heading)).setText(editing ? ("ADMIN_CREATE".equals(screen) ? "新增活动" : "编辑活动") : getString(R.string.shell_title));
+        boolean topLevel = count == 0;
+        navigation.setVisibility(topLevel ? View.VISIBLE : View.GONE);
+        findViewById(R.id.shell_nav_line).setVisibility(topLevel ? View.VISIBLE : View.GONE);
+        boolean guestDetail = !topLevel && session != null && session.user == null
+                && ScreenKey.EVENT_DETAIL.name().equals(getSupportFragmentManager().getBackStackEntryAt(count - 1).getName());
+        findViewById(R.id.shell_identity).setVisibility(topLevel || guestDetail ? View.VISIBLE : View.GONE);
+
+        int title = R.string.shell_title;
+        int selected = R.id.shell_events;
+        if (topLevel) {
+            if (rootScreen == ScreenKey.MY_REGISTRATIONS) {
+                title = R.string.shell_registrations;
+                selected = R.id.shell_registrations;
+            } else if (rootScreen == ScreenKey.MY_FAVORITES) {
+                title = R.string.shell_favorites;
+                selected = R.id.shell_favorites;
+            } else if (rootScreen == ScreenKey.ADMIN_LIST) {
+                title = R.string.shell_admin;
+                selected = R.id.shell_admin;
+            }
+            navigation.getMenu().findItem(selected).setChecked(true);
+        } else {
+            String destination = getSupportFragmentManager().getBackStackEntryAt(count - 1).getName();
+            if (ScreenKey.ADMIN_CREATE.name().equals(destination)) title = R.string.shell_create_title;
+            else if (ScreenKey.ADMIN_EDIT.name().equals(destination)) title = R.string.shell_edit_title;
+            else title = R.string.shell_detail_title;
+        }
+        ((TextView) findViewById(R.id.shell_heading)).setText(title);
     }
 
     private void requestLeave(Runnable proceed) {
@@ -185,9 +238,11 @@ public final class MainActivity extends AppCompatActivity {
             deferredRoot = true;
             return;
         }
+        rootScreen = screen;
         getSupportFragmentManager().popBackStackImmediate(
                 null, androidx.fragment.app.FragmentManager.POP_BACK_STACK_INCLUSIVE);
         display(Route.to(screen), false);
+        updateBackButton();
     }
 
     public void open(Route route) {
@@ -265,6 +320,7 @@ public final class MainActivity extends AppCompatActivity {
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
+        state.putString("rootScreen", rootScreen.name());
         state.putLong("pendingEventId", pendingEventId);
         state.putLong("pendingRecipient", pendingRecipient);
         state.putLong("screenEpoch", session == null ? -1 : session.epoch);

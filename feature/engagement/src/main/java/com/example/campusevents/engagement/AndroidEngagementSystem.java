@@ -15,7 +15,7 @@ import java.util.Objects;
 /** Production alarm and notification adapter. All calls are short and stay off the UI thread. */
 public final class AndroidEngagementSystem implements EngagementSystem {
     static final String ALARM_ACTION = "com.example.campusevents.engagement.REMINDER_ALARM";
-    private static final String CHANNEL_ID = "campus_event_reminders";
+    static final String CHANNEL_ID = "campus_event_reminders";
 
     private final Context context;
     private final AlarmManager alarmManager;

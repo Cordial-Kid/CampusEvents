@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:id="@+id/shell_events" android:icon="@drawable/campus_icon_grid" android:title="@string/shell_events" />
+    <item android:id="@+id/shell_registrations" android:icon="@drawable/campus_icon_ticket" android:title="@string/shell_registrations" />
+    <item android:id="@+id/shell_favorites" android:icon="@drawable/campus_icon_bookmark" android:title="@string/shell_favorites" />
+    <item android:id="@+id/shell_admin" android:icon="@drawable/campus_icon_manage" android:title="@string/shell_admin" android:visible="false" />
+</menu>

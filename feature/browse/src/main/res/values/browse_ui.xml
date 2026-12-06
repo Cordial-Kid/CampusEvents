@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="browse_clear_search">清空搜索</string>
+    <string name="browse_retry">重试</string>
+    <string name="browse_all">全部</string>
+    <string name="browse_can_register">可报名</string>
+    <string name="browse_full">已满</string>
+    <string name="browse_header_time">%1$s – %2$s\n%3$s\n报名截止 %4$s</string>
+    <string name="browse_expand_description">展开介绍</string>
+    <string name="browse_collapse_description">收起介绍</string>
+    <string name="browse_recommendation_reason">符合你的%1$s兴趣，当前可报名</string>
+</resources>

@@ -11,7 +11,9 @@ import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.view.View;
-import android.widget.Button;
+import android.widget.ImageView;
+import androidx.appcompat.app.AlertDialog;
+import com.example.campusevents.platform.ui.CampusListRow;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
@@ -38,7 +40,6 @@ import com.example.campusevents.platform.ui.ScreenKey;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.List;
 import java.util.Locale;
 import java.util.TimeZone;
 import java.util.function.Supplier;
@@ -59,6 +60,7 @@ public final class EngagementFragment extends Fragment {
     private boolean systemStateInitialized;
     private boolean notificationPermission;
     private boolean exactAlarmPermission;
+    private AlertDialog reminderDialog;
 
     public EngagementFragment(FavoriteApi favorites, ReminderApi reminders,
                               Supplier<AsyncCall<Void>> retryReconcile,
@@ -89,17 +91,11 @@ public final class EngagementFragment extends Fragment {
             }
         }).get(EngagementViewModel.class);
 
-        ((TextView) view.findViewById(R.id.eng_title)).setText(
-                eventId == 0 ? R.string.eng_favorites_title : R.string.eng_detail_title);
         view.findViewById(R.id.eng_mine).setVisibility(eventId == 0 ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.eng_detail).setVisibility(eventId > 0 ? View.VISIBLE : View.GONE);
         view.findViewById(R.id.eng_refresh).setOnClickListener(v -> model.load(eventId));
         view.findViewById(R.id.eng_favorite).setOnClickListener(v -> model.setFavorite(eventId));
-        view.findViewById(R.id.eng_reminder_5).setOnClickListener(v -> model.setReminder(eventId, 5));
-        view.findViewById(R.id.eng_reminder_15).setOnClickListener(v -> model.setReminder(eventId, 15));
-        view.findViewById(R.id.eng_reminder_30).setOnClickListener(v -> model.setReminder(eventId, 30));
-        view.findViewById(R.id.eng_reminder_60).setOnClickListener(v -> model.setReminder(eventId, 60));
-        view.findViewById(R.id.eng_reminder_disable).setOnClickListener(v -> model.disableReminder(eventId));
+        view.findViewById(R.id.eng_reminder_action).setOnClickListener(v -> chooseReminder());
         view.findViewById(R.id.eng_reminder_retry).setOnClickListener(v -> model.retryReconcile(eventId));
         view.findViewById(R.id.eng_notification_permission).setOnClickListener(v -> requestNotificationPermission());
         view.findViewById(R.id.eng_exact_alarm_permission).setOnClickListener(v -> openExactAlarmSettings());
@@ -107,6 +103,7 @@ public final class EngagementFragment extends Fragment {
         model.changes.observe(getViewLifecycleOwner(), ignored -> render(view));
         subscription = invalidation.subscribe(change -> {
             if (change.topic == ChangeTopic.SESSION) {
+                dismissReminderDialog();
                 model.clearIdentity();
                 model.load(eventId);
             } else if (change.topic == ChangeTopic.ENGAGEMENT
@@ -138,6 +135,7 @@ public final class EngagementFragment extends Fragment {
     }
 
     @Override public void onDestroyView() {
+        dismissReminderDialog();
         if (subscription != null) subscription.unsubscribe();
         subscription = null;
         if (model != null) model.cancelRequests();
@@ -146,14 +144,61 @@ public final class EngagementFragment extends Fragment {
     }
 
     private void render(View view) {
-        ((TextView) view.findViewById(R.id.eng_status)).setText(
-                model.message.isEmpty() ? getString(R.string.eng_ready) : model.message);
-        view.findViewById(R.id.eng_refresh).setEnabled(!model.busy);
+        TextView message = view.findViewById(R.id.eng_status);
+        message.setText(model.message);
+        message.setVisibility(model.message.isEmpty() ? View.GONE : View.VISIBLE);
         if (eventId == 0) {
+            view.findViewById(R.id.eng_refresh).setVisibility(
+                    model.mine != null && !model.mine.success ? View.VISIBLE : View.GONE);
             renderMine(view);
-        } else {
-            renderDetail(view);
+            return;
         }
+        if (model.mine == null || model.reminder == null) {
+            view.findViewById(R.id.eng_detail).setVisibility(View.GONE);
+            return;
+        }
+        view.findViewById(R.id.eng_refresh).setVisibility(View.GONE);
+        boolean allowed = model.mine.success || model.reminder.success;
+        view.findViewById(R.id.eng_detail).setVisibility(allowed ? View.VISIBLE : View.GONE);
+        if (!allowed) {
+            if (model.reminder.code != ResultCode.NOT_LOGGED_IN && model.reminder.code != ResultCode.FORBIDDEN) {
+                message.setText(failureMessage(model.reminder, false));
+                message.setVisibility(View.VISIBLE);
+                view.findViewById(R.id.eng_refresh).setVisibility(View.VISIBLE);
+            }
+            return;
+        }
+        view.findViewById(R.id.eng_refresh).setVisibility(View.GONE);
+
+        View favorite = view.findViewById(R.id.eng_favorite);
+        favorite.setVisibility(model.mine.success ? View.VISIBLE : View.GONE);
+        favorite.setEnabled(!model.busy);
+        ((TextView) view.findViewById(R.id.eng_favorite_label)).setText(model.favorite
+                ? R.string.eng_favorite_chosen : R.string.eng_favorite_short);
+        favorite.setContentDescription(getString(model.favorite ? R.string.eng_cancel_favorite : R.string.eng_add_favorite));
+        ((ImageView) view.findViewById(R.id.eng_favorite_icon)).setImageResource(model.favorite
+                ? com.example.campusevents.platform.R.drawable.campus_icon_heart_on
+                : com.example.campusevents.platform.R.drawable.campus_icon_heart);
+
+        ReminderView reminder = model.reminder.success ? model.reminder.data : null;
+        boolean pending = reminder != null && reminder.configured && reminder.status == ReminderStatus.PENDING;
+        View edit = view.findViewById(R.id.eng_reminder_action);
+        edit.setVisibility(reminder == null ? View.GONE : View.VISIBLE);
+        edit.setEnabled(!model.busy);
+        ((TextView) view.findViewById(R.id.eng_reminder_label)).setText(pending
+                ? R.string.eng_reminder_change : R.string.eng_reminder_set);
+        TextView status = view.findViewById(R.id.eng_reminder_status);
+        String text = reminder == null ? failureMessage(model.reminder, false) : reminderText(reminder);
+        status.setText(text);
+        status.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.eng_reminder_retry).setVisibility(pending && reminder.deliveryState == DeliveryState.FAILED
+                ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.eng_reminder_retry).setEnabled(!model.busy);
+        boolean blocked = pending && reminder.deliveryState == DeliveryState.BLOCKED;
+        view.findViewById(R.id.eng_notification_permission).setVisibility(blocked && !hasNotificationPermission()
+                ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.eng_exact_alarm_permission).setVisibility(blocked && hasNotificationPermission()
+                && !hasExactAlarmPermission() ? View.VISIBLE : View.GONE);
     }
 
     private void renderMine(View view) {
@@ -162,139 +207,61 @@ public final class EngagementFragment extends Fragment {
         rows.removeAllViews();
         if (model.mine == null) {
             status.setText(R.string.eng_loading);
-            return;
-        }
-        if (!model.mine.success) {
+        } else if (!model.mine.success) {
             status.setText(failureMessage(model.mine, true));
-            return;
-        }
-        List<FavoriteItem> items = model.mine.data;
-        if (items.isEmpty()) {
+        } else if (model.mine.data.isEmpty()) {
             status.setText(R.string.eng_empty_favorites);
-            return;
-        }
-        status.setText(getString(R.string.eng_favorites_count, items.size()));
-        for (FavoriteItem item : items) addFavoriteRow(rows, item);
-    }
-
-    private void addFavoriteRow(LinearLayout rows, FavoriteItem item) {
-        LinearLayout row = new LinearLayout(requireContext());
-        row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(0, 16, 0, 16);
-
-        TextView text = new TextView(requireContext());
-        text.setTextSize(16);
-        String cancelled = item.event.status == EventStatus.CANCELLED
-                ? "\n" + getString(R.string.eng_event_cancelled) : "";
-        text.setText(getString(R.string.eng_favorite_row, item.event.title,
-                formatTime(item.event.startAt), item.event.location, cancelled));
-        row.addView(text);
-
-        Button open = new Button(requireContext());
-        open.setText(R.string.eng_open_event);
-        open.setOnClickListener(v -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, item.event.id)));
-        row.addView(open);
-        rows.addView(row);
-    }
-
-    private void renderDetail(View view) {
-        renderFavorite(view);
-        renderReminder(view);
-        renderSystemAccess(view);
-    }
-
-    private void renderFavorite(View view) {
-        TextView status = view.findViewById(R.id.eng_favorite_status);
-        Button action = view.findViewById(R.id.eng_favorite);
-        if (model.mine == null) {
-            status.setText(R.string.eng_loading_favorite);
-            action.setEnabled(false);
-            return;
-        }
-        if (!model.mine.success) {
-            status.setText(failureMessage(model.mine, false));
-            action.setEnabled(false);
-            return;
-        }
-        status.setText(model.favorite
-                ? R.string.eng_favorite_status_on : R.string.eng_favorite_status_off);
-        action.setText(model.favorite ? R.string.eng_cancel_favorite : R.string.eng_add_favorite);
-        action.setEnabled(!model.busy);
-    }
-
-    private void renderReminder(View view) {
-        TextView status = view.findViewById(R.id.eng_reminder_status);
-        boolean enabled = model.reminder != null && model.reminder.success && !model.busy;
-        if (model.reminder == null) {
-            status.setText(R.string.eng_loading_reminder);
-        } else if (!model.reminder.success) {
-            status.setText(failureMessage(model.reminder, false));
         } else {
-            status.setText(reminderText(model.reminder.data));
-        }
-        view.findViewById(R.id.eng_reminder_5).setEnabled(enabled);
-        view.findViewById(R.id.eng_reminder_15).setEnabled(enabled);
-        view.findViewById(R.id.eng_reminder_30).setEnabled(enabled);
-        view.findViewById(R.id.eng_reminder_60).setEnabled(enabled);
-        view.findViewById(R.id.eng_reminder_disable).setEnabled(enabled);
-        view.findViewById(R.id.eng_reminder_retry).setEnabled(!model.busy);
-    }
-
-    private void renderSystemAccess(View view) {
-        TextView status = view.findViewById(R.id.eng_permission_status);
-        Button notification = view.findViewById(R.id.eng_notification_permission);
-        Button exactAlarm = view.findViewById(R.id.eng_exact_alarm_permission);
-
-        boolean notificationAllowed = hasNotificationPermission();
-        boolean exactAlarmAllowed = hasExactAlarmPermission();
-        boolean reminderBlocked = model.reminder != null && model.reminder.success
-                && model.reminder.data.configured
-                && model.reminder.data.deliveryState == DeliveryState.BLOCKED;
-        String text = getString(notificationAllowed
-                ? R.string.eng_notification_allowed : R.string.eng_notification_required);
-        if (Build.VERSION.SDK_INT >= 31) {
-            text += "\n" + getString(exactAlarmAllowed
-                    ? R.string.eng_exact_alarm_allowed : R.string.eng_exact_alarm_required);
-        }
-        status.setText(text);
-        notification.setVisibility(!notificationAllowed || reminderBlocked
-                ? View.VISIBLE : View.GONE);
-        notification.setText(Build.VERSION.SDK_INT >= 33 && !runtimeNotificationPermission()
-                ? R.string.eng_request_notification
-                : R.string.eng_open_notification_settings);
-        exactAlarm.setVisibility(Build.VERSION.SDK_INT >= 31 && !exactAlarmAllowed
-                ? View.VISIBLE : View.GONE);
-        notification.setEnabled(!model.busy);
-        exactAlarm.setEnabled(!model.busy);
-    }
-
-    private String reminderText(ReminderView value) {
-        if (!value.configured) return getString(R.string.eng_reminder_unconfigured);
-        String error = value.deliveryError == ResultCode.OK
-                ? getString(R.string.eng_no_delivery_error) : value.deliveryError.name();
-        return getString(R.string.eng_reminder_details, value.leadMinutes,
-                formatTime(value.triggerAt), reminderStatus(value.status),
-                deliveryState(value.deliveryState), error);
-    }
-
-    private String reminderStatus(ReminderStatus status) {
-        switch (status) {
-            case PENDING: return getString(R.string.eng_reminder_status_pending);
-            case DISABLED: return getString(R.string.eng_reminder_status_disabled);
-            case SENT: return getString(R.string.eng_reminder_status_sent);
-            case EXPIRED: return getString(R.string.eng_reminder_status_expired);
-            default: return status.name();
+            status.setText(getString(R.string.eng_favorites_count, model.mine.data.size()));
+            for (FavoriteItem item : model.mine.data) {
+                boolean cancelled = item.event.status == EventStatus.CANCELLED;
+                CampusListRow.add(rows, item.event.title, "", cancelled ? getString(R.string.eng_event_cancelled) : "",
+                        cancelled ? CampusListRow.Tone.WARNING : CampusListRow.Tone.NEUTRAL,
+                        formatTime(item.event.startAt) + " · " + item.event.location, "",
+                        row -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, item.event.id)));
+            }
         }
     }
 
-    private String deliveryState(DeliveryState state) {
-        switch (state) {
-            case PENDING: return getString(R.string.eng_delivery_pending);
-            case SCHEDULED: return getString(R.string.eng_delivery_scheduled);
-            case BLOCKED: return getString(R.string.eng_delivery_blocked);
-            case FAILED: return getString(R.string.eng_delivery_failed);
-            case NOT_REQUIRED: return getString(R.string.eng_delivery_not_required);
-            default: return state.name();
+    private void chooseReminder() {
+        if (model.busy || model.reminder == null || !model.reminder.success) return;
+        ReminderView current = model.reminder.data;
+        boolean pending = current.configured && current.status == ReminderStatus.PENDING;
+        int[] minutes = {5, 15, 30, 60};
+        CharSequence[] periods = {getString(R.string.eng_reminder_5), getString(R.string.eng_reminder_15),
+                getString(R.string.eng_reminder_30), getString(R.string.eng_reminder_60)};
+        int selected = -1;
+        for (int i = 0; pending && i < minutes.length; i++) {
+            if (minutes[i] == current.leadMinutes) selected = i;
+        }
+        AlertDialog.Builder editor = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.eng_reminder_title)
+                .setSingleChoiceItems(periods, selected, (dialog, which) -> {
+                    dialog.dismiss();
+                    model.setReminder(eventId, minutes[which]);
+                })
+                .setNegativeButton(R.string.eng_dialog_cancel, null);
+        if (pending) editor.setNeutralButton(R.string.eng_reminder_disable, (dialog, which) -> model.disableReminder(eventId));
+        dismissReminderDialog();
+        reminderDialog = editor.show();
+    }
+
+    private void dismissReminderDialog() {
+        if (reminderDialog != null) reminderDialog.dismiss();
+        reminderDialog = null;
+    }
+
+    private String reminderText(ReminderView reminder) {
+        if (!reminder.configured) return "";
+        if (reminder.status == ReminderStatus.DISABLED) return getString(R.string.eng_reminder_status_disabled);
+        if (reminder.status == ReminderStatus.EXPIRED) return getString(R.string.eng_reminder_status_expired);
+        String time = formatTime(reminder.triggerAt);
+        if (reminder.status == ReminderStatus.SENT) return getString(R.string.eng_reminder_sent_at, time);
+        switch (reminder.deliveryState) {
+            case SCHEDULED: return getString(R.string.eng_reminder_planned, time);
+            case BLOCKED: return getString(R.string.eng_reminder_unavailable);
+            case FAILED: return getString(R.string.eng_reminder_delivery_failed);
+            default: return getString(R.string.eng_reminder_waiting, time);
         }
     }
 
@@ -330,7 +297,10 @@ public final class EngagementFragment extends Fragment {
         NotificationManager manager =
                 (NotificationManager) requireContext().getSystemService(
                         android.content.Context.NOTIFICATION_SERVICE);
-        return manager != null && manager.areNotificationsEnabled();
+        if (manager == null || !manager.areNotificationsEnabled()) return false;
+        if (Build.VERSION.SDK_INT < 26) return true;
+        android.app.NotificationChannel channel = manager.getNotificationChannel(AndroidEngagementSystem.CHANNEL_ID);
+        return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
     private boolean hasExactAlarmPermission() {
@@ -344,10 +314,13 @@ public final class EngagementFragment extends Fragment {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS},
                     REQUEST_NOTIFICATION_PERMISSION);
         } else if (!notificationsEnabled()) {
+            NotificationManager manager = requireContext().getSystemService(NotificationManager.class);
+            boolean appsBlocked = manager == null || !manager.areNotificationsEnabled();
             Intent intent = Build.VERSION.SDK_INT >= 26
-                    ? new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                            .putExtra(Settings.EXTRA_APP_PACKAGE,
-                                    requireContext().getPackageName())
+                    ? new Intent(appsBlocked ? Settings.ACTION_APP_NOTIFICATION_SETTINGS
+                            : Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                            .putExtra(Settings.EXTRA_APP_PACKAGE, requireContext().getPackageName())
+                            .putExtra(Settings.EXTRA_CHANNEL_ID, AndroidEngagementSystem.CHANNEL_ID)
                     : new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                             Uri.parse("package:" + requireContext().getPackageName()));
             try {

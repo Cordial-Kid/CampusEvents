@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="summary_import_short">导入 TXT</string>
+    <string name="summary_reload_short">恢复已保存内容</string>
+    <string name="summary_leave_title">放弃未保存的笔记和摘要？</string>
+    <string name="summary_leave_discard">放弃修改</string>
+    <string name="summary_draft">我的活动摘要 · 有未保存修改</string>
+    <string name="summary_clear_draft">清空草稿</string>
+</resources>

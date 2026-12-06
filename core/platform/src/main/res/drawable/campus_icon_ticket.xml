@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/campus_action" android:fillType="evenOdd" android:pathData="M3,6h18v4a2,2 0 1,0 0,4v4H3v-4a2,2 0 1,0 0,-4zM9,8H5v1a4,4 0 0,1 0,6v1h4zM11,8v8h8v-1a4,4 0 0,1 0,-6V8z" />
+</vector>

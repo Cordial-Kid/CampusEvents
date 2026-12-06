@@ -5,6 +5,9 @@ import android.database.sqlite.SQLiteDatabase;
 
 import com.example.campusevents.platform.db.SchemaContributor;
 
+import java.util.Calendar;
+import java.util.TimeZone;
+
 /** Owns only the events table. Related records are owned by C and D. */
 public final class EventSchema implements SchemaContributor {
     @Override public void migrate(SQLiteDatabase db, int oldVersion, int newVersion) {
@@ -35,11 +38,14 @@ public final class EventSchema implements SchemaContributor {
     @Override public void seed(SQLiteDatabase db, long now) {
         String[] titles = {"课程演示 · Android 开发交流", "课程演示 · 校园运动体验", "课程演示 · 学术阅读分享"};
         String[] categories = {"TECH", "SPORT", "ACADEMIC"};
+        Calendar startTime = Calendar.getInstance(TimeZone.getTimeZone("Asia/Shanghai"));
+        startTime.clear();
         for (int i = 0; i < titles.length; i++) {
-            long start = now + (i + 2L) * 24 * 60 * 60 * 1000;
+            startTime.set(2026, Calendar.DECEMBER, 19 + i, 14, 0);
+            long start = startTime.getTimeInMillis();
             ContentValues values = new ContentValues();
             values.put("title", titles[i]);
-            values.put("description", "用于课程作业演示的本地样例活动，可由管理员编辑。时间按首次初始化时刻生成。");
+            values.put("description", "用于课程作业演示的本地样例活动，可由管理员编辑。");
             values.put("location", "教学楼 " + (i + 1) + "01");
             values.put("startAt", start);
             values.put("endAt", start + 2 * 60 * 60 * 1000);

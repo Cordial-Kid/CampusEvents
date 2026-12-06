@@ -18,6 +18,7 @@
             <option value="$PROJECT_DIR$/feature/engagement" />
             <option value="$PROJECT_DIR$/feature/event" />
             <option value="$PROJECT_DIR$/feature/registration" />
+            <option value="$PROJECT_DIR$/feature/summary" />
           </set>
         </option>
       </GradleProjectSettings>

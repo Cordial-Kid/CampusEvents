@@ -19,14 +19,16 @@ import com.example.campusevents.contract.summary.ActivitySummaryApi;
 import com.example.campusevents.platform.invalidation.ChangeTopic;
 import com.example.campusevents.platform.invalidation.DataInvalidation;
 import com.example.campusevents.platform.ui.RouteArgs;
+import com.example.campusevents.platform.ui.NavigationGuard;
 import com.example.campusevents.summary.R;
 
-public final class SummaryFragment extends Fragment {
+public final class SummaryFragment extends Fragment implements NavigationGuard {
     private final ActivitySummaryApi api;
     private final DataInvalidation invalidation;
     private SummaryViewModel model;
     private DataInvalidation.Subscription subscription;
     private boolean binding;
+    private boolean expanded;
     private long eventId;
     private AlertDialog confirmation;
     private final ActivityResultLauncher<Intent> picker = registerForActivityResult(
@@ -52,10 +54,12 @@ public final class SummaryFragment extends Fragment {
             }
         }).get(SummaryViewModel.class);
         model.restore(state);
+        if (state != null) expanded = state.getBoolean("summary.expanded");
         // Also observe while the document picker is open, so switching users invalidates its result.
         subscription = invalidation.subscribe(change -> {
             if (change.topic == ChangeTopic.SESSION) {
                 dismissConfirmation();
+                expanded = false;
                 model.identityChanged(eventId);
             } else if (change.topic == ChangeTopic.SUMMARY && change.eventId == eventId && !model.busy) {
                 model.load(eventId, false);
@@ -64,6 +68,10 @@ public final class SummaryFragment extends Fragment {
     }
 
     @Override public void onViewCreated(View view, Bundle state) {
+        view.findViewById(R.id.summary_toggle).setOnClickListener(action -> {
+            expanded = !expanded;
+            render(view);
+        });
         watch(view.findViewById(R.id.summary_notes), true);
         watch(view.findViewById(R.id.summary_result), false);
         view.findViewById(R.id.summary_import).setOnClickListener(v -> confirm(
@@ -111,15 +119,25 @@ public final class SummaryFragment extends Fragment {
     }
 
     private void render(View view) {
-        ((TextView) view.findViewById(R.id.summary_status)).setText(model.message);
+        TextView status = view.findViewById(R.id.summary_status);
+        status.setText(model.message);
+        status.setVisibility(expanded ? View.VISIBLE : View.GONE);
+        TextView toggle = view.findViewById(R.id.summary_toggle);
+        toggle.setText(model.dirty && !expanded ? R.string.summary_draft : R.string.summary_title);
+        toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, expanded
+                ? com.example.campusevents.platform.R.drawable.campus_icon_clear
+                : com.example.campusevents.platform.R.drawable.campus_icon_down, 0);
         boolean enabled = model.ready && !model.busy;
-        view.findViewById(R.id.summary_form).setVisibility(model.ready ? View.VISIBLE : View.GONE);
+        view.findViewById(R.id.summary_form).setVisibility(model.ready && expanded ? View.VISIBLE : View.GONE);
         for (int id : new int[]{R.id.summary_notes, R.id.summary_result, R.id.summary_import}) {
             view.findViewById(id).setEnabled(enabled);
         }
         view.findViewById(R.id.summary_generate).setEnabled(enabled && !model.notes.trim().isEmpty());
         view.findViewById(R.id.summary_save).setEnabled(enabled && model.dirty
                 && !model.notes.trim().isEmpty() && !model.summary.trim().isEmpty());
+        TextView reload = view.findViewById(R.id.summary_reload);
+        reload.setVisibility(model.dirty ? View.VISIBLE : View.GONE);
+        reload.setText(model.version > 0 ? R.string.summary_reload_short : R.string.summary_clear_draft);
         view.findViewById(R.id.summary_reload).setEnabled(!model.busy);
         binding = true;
         update(view.findViewById(R.id.summary_notes), model.notes);
@@ -131,7 +149,24 @@ public final class SummaryFragment extends Fragment {
         if (!input.getText().toString().equals(value)) { input.setText(value); input.setSelection(input.length()); }
     }
 
-    @Override public void onSaveInstanceState(Bundle state) { super.onSaveInstanceState(state); model.saveState(state); }
+    @Override public void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("summary.expanded", expanded);
+        model.saveState(state);
+    }
+
+    @Override public void requestLeave(Runnable proceed) {
+        if (model == null || !model.dirty) {
+            proceed.run();
+            return;
+        }
+        dismissConfirmation();
+        confirmation = new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.summary_leave_title)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.summary_leave_discard, (dialog, which) -> proceed.run()).show();
+    }
+
     private void dismissConfirmation() { if (confirmation != null) { confirmation.dismiss(); confirmation = null; } }
     @Override public void onDestroyView() {
         dismissConfirmation();

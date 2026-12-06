@@ -6,13 +6,14 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.RadioGroup;
 import android.view.View;
 import android.view.inputmethod.EditorInfo;
-import android.widget.ArrayAdapter;
-import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
@@ -30,10 +31,12 @@ import com.example.campusevents.contract.event.EventFilter;
 import com.example.campusevents.contract.event.EventRecord;
 import com.example.campusevents.contract.event.SourceType;
 import com.example.campusevents.contract.registration.RegistrationSummary;
+import com.example.campusevents.contract.registration.RegistrationStatus;
 import com.example.campusevents.contract.session.Role;
 import com.example.campusevents.platform.invalidation.ChangeTopic;
 import com.example.campusevents.platform.invalidation.DataInvalidation;
 import com.example.campusevents.platform.ui.Navigator;
+import com.example.campusevents.platform.ui.CampusListRow;
 import com.example.campusevents.platform.ui.Route;
 import com.example.campusevents.platform.ui.RouteArgs;
 import com.example.campusevents.platform.ui.ScreenKey;
@@ -60,6 +63,12 @@ public final class BrowseFragment extends Fragment {
     private long eventId;
     private String keyword = "";
     private int categoryIndex;
+    private boolean recommendationsOpen;
+    private boolean descriptionOpen;
+    private final Runnable searchRequest = this::reload;
+    private static final int[] FILTERS = {
+            R.id.browse_filter_all, R.id.browse_filter_tech, R.id.browse_filter_sport, R.id.browse_filter_academic
+    };
 
     public BrowseFragment(EventBrowseApi api, DataInvalidation invalidation, Navigator navigator) {
         super(R.layout.browse_content);
@@ -79,6 +88,7 @@ public final class BrowseFragment extends Fragment {
 
     @Override public void onViewCreated(View view, Bundle state) {
         eventId = RouteArgs.fromBundle(getArguments()).eventId;
+        if (state != null) descriptionOpen = state.getBoolean("browse.description");
         model = new ViewModelProvider(this, new ViewModelProvider.Factory() {
             @Override public <T extends ViewModel> T create(Class<T> type) {
                 return type.cast(new BrowseViewModel(api));
@@ -107,29 +117,50 @@ public final class BrowseFragment extends Fragment {
     private void configureTimeline(View view, Bundle state) {
         view.findViewById(R.id.browse_filters).setVisibility(View.VISIBLE);
         EditText search = view.findViewById(R.id.browse_search);
-        Spinner category = view.findViewById(R.id.browse_category);
+        View clear = view.findViewById(R.id.browse_clear);
+        RadioGroup group = view.findViewById(R.id.browse_category);
         String[] labels = getResources().getStringArray(R.array.browse_category_filter);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(requireContext(),
-                android.R.layout.simple_spinner_item, labels);
-        adapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        category.setAdapter(adapter);
         if (state != null) {
             keyword = state.getString(QUERY_STATE, "");
-            categoryIndex = state.getInt(CATEGORY_STATE, 0);
+            categoryIndex = Math.max(0, Math.min(CATEGORIES.length, state.getInt(CATEGORY_STATE, 0)));
+            recommendationsOpen = state.getBoolean("browse.recommendations");
         }
-        search.setText(keyword);
-        category.setSelection(categoryIndex);
-        View.OnClickListener applyFilter = button -> {
-            keyword = search.getText().toString().trim();
-            categoryIndex = Math.max(0, category.getSelectedItemPosition());
-            model.resetState();
+        for (int i = 0; i < FILTERS.length; i++) {
+            ((TextView) view.findViewById(FILTERS[i])).setText(i == 0 ? getString(R.string.browse_all) : labels[i]);
+        }
+        group.check(FILTERS[categoryIndex]);
+        group.setOnCheckedChangeListener((selection, id) -> {
+            for (int i = 0; i < FILTERS.length; i++) {
+                if (FILTERS[i] == id) categoryIndex = i;
+            }
+            view.removeCallbacks(searchRequest);
             reload();
-        };
-        view.findViewById(R.id.browse_apply_filter).setOnClickListener(applyFilter);
+        });
+        search.setText(keyword);
+        clear.setVisibility(keyword.isEmpty() ? View.GONE : View.VISIBLE);
+        clear.setOnClickListener(button -> search.setText(""));
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence value, int start, int count, int after) {}
+            @Override public void onTextChanged(CharSequence value, int start, int before, int count) {
+                keyword = value.toString().trim();
+                clear.setVisibility(value.length() == 0 ? View.GONE : View.VISIBLE);
+                view.removeCallbacks(searchRequest);
+                view.postDelayed(searchRequest, 230);
+            }
+            @Override public void afterTextChanged(Editable value) {}
+        });
         search.setOnEditorActionListener((input, action, key) -> {
             if (action != EditorInfo.IME_ACTION_SEARCH) return false;
-            applyFilter.onClick(input);
+            view.removeCallbacks(searchRequest);
+            reload();
+            InputMethodManager keyboard = requireContext().getSystemService(InputMethodManager.class);
+            if (keyboard != null) keyboard.hideSoftInputFromWindow(input.getWindowToken(), 0);
+            input.clearFocus();
             return true;
+        });
+        view.findViewById(R.id.browse_recommendation_toggle).setOnClickListener(button -> {
+            recommendationsOpen = !recommendationsOpen;
+            showRecommendations(view);
         });
     }
 
@@ -137,6 +168,8 @@ public final class BrowseFragment extends Fragment {
         super.onSaveInstanceState(outState);
         outState.putString(QUERY_STATE, keyword);
         outState.putInt(CATEGORY_STATE, categoryIndex);
+        outState.putBoolean("browse.recommendations", recommendationsOpen);
+        outState.putBoolean("browse.description", descriptionOpen);
     }
 
     @Override public void onResume() {
@@ -163,7 +196,7 @@ public final class BrowseFragment extends Fragment {
         View recommendations = view.findViewById(R.id.browse_recommendations);
         recommendations.setVisibility(View.GONE);
         TextView status = view.findViewById(R.id.browse_status);
-        if (!showResultStatus(status, result)) return;
+        if (!showResultStatus(view, status, result)) return;
 
         BrowseTimeline timeline = result.data;
         boolean student = timeline.viewer != null && timeline.viewer.role == Role.STUDENT;
@@ -171,71 +204,75 @@ public final class BrowseFragment extends Fragment {
             renderRecommendations(view, timeline);
         }
         if (timeline.events.isEmpty()) {
+            status.setVisibility(View.VISIBLE);
             status.setText(R.string.browse_empty);
             return;
         }
         String previousDate = "";
         for (EventView item : timeline.events) {
-            String date = BrowsePresentation.format(item.event.startAt, DATE);
+            String date = BrowsePresentation.format(item.event.startAt, "M月d日 EEEE");
             if (!date.equals(previousDate)) {
                 addHeading(rows, date);
                 previousDate = date;
             }
-            addActivity(rows, item, activitySummary(item, student));
+            addActivity(rows, item, student, "");
         }
     }
 
     private void renderDetail(View view, ApiResult<EventView> result) {
         LinearLayout rows = view.findViewById(R.id.browse_rows);
         rows.removeAllViews();
-        if (!showResultStatus(view.findViewById(R.id.browse_status), result)) return;
-
+        if (!showResultStatus(view, view.findViewById(R.id.browse_status), result)) return;
         EventView item = result.data;
         EventRecord event = item.event;
-        addHeading(rows, event.title);
-        addText(rows, getString(R.string.browse_detail_meta,
-                BrowsePresentation.format(event.startAt, DATE_TIME),
-                BrowsePresentation.format(event.endAt, DATE_TIME),
-                event.location, categoryLabel(event.category), statusLabel(item),
-                BrowsePresentation.format(event.registrationDeadline, DATE_TIME)));
-        addText(rows, event.description);
-        int sourceType = event.sourceType == SourceType.OFFICIAL
-                ? R.string.browse_source_official : R.string.browse_source_manual;
-        addText(rows, getString(R.string.browse_source, event.sourceName, getString(sourceType)));
+        View header = getLayoutInflater().inflate(R.layout.browse_event_header, rows, false);
+        ((TextView) header.findViewById(R.id.browse_header_title)).setText(event.title);
+        ((TextView) header.findViewById(R.id.browse_header_state)).setText(categoryLabel(event.category) + " · " + statusLabel(item));
+        ((TextView) header.findViewById(R.id.browse_header_meta)).setText(getString(R.string.browse_header_time,
+                BrowsePresentation.format(event.startAt, DATE_TIME), BrowsePresentation.format(event.endAt, endPattern(event)),
+                event.location, BrowsePresentation.format(event.registrationDeadline, DATE_TIME)));
+        TextView description = header.findViewById(R.id.browse_header_description);
+        description.setText(event.description);
+        description.setVisibility(event.description.trim().isEmpty() ? View.GONE : View.VISIBLE);
+        TextView expand = header.findViewById(R.id.browse_header_more);
+        description.setMaxLines(descriptionOpen ? Integer.MAX_VALUE : 2);
+        expand.setText(descriptionOpen ? R.string.browse_collapse_description : R.string.browse_expand_description);
+        int sourceType = event.sourceType == SourceType.OFFICIAL ? R.string.browse_source_official : R.string.browse_source_manual;
+        ((TextView) header.findViewById(R.id.browse_header_source)).setText(getString(R.string.browse_source, event.sourceName, getString(sourceType)));
         Uri source = Uri.parse(event.sourceUrl);
-        if (("https".equalsIgnoreCase(source.getScheme()) || "http".equalsIgnoreCase(source.getScheme()))
-                && source.getHost() != null) {
-            Button link = new Button(requireContext());
-            link.setText(R.string.browse_open_source);
+        if (("https".equalsIgnoreCase(source.getScheme()) || "http".equalsIgnoreCase(source.getScheme())) && source.getHost() != null) {
+            View link = header.findViewById(R.id.browse_header_link);
+            link.setVisibility(View.VISIBLE);
             link.setOnClickListener(button -> openSource(source));
-            rows.addView(link);
         }
+        rows.addView(header);
+        description.addOnLayoutChangeListener((v, left, top, right, bottom, ol, ot, or, ob) -> {
+            int last = description.getLineCount() - 1;
+            boolean clipped = last >= 0 && description.getLayout().getEllipsisCount(last) > 0;
+            expand.setVisibility(descriptionOpen || clipped ? View.VISIBLE : View.GONE);
+        });
+        expand.setOnClickListener(button -> {
+            descriptionOpen = !descriptionOpen;
+            description.setMaxLines(descriptionOpen ? Integer.MAX_VALUE : 2);
+            expand.setText(descriptionOpen ? R.string.browse_collapse_description : R.string.browse_expand_description);
+        });
     }
 
-    private boolean showResultStatus(TextView status, ApiResult<?> result) {
-        if (result == null) {
-            status.setText(R.string.browse_loading);
-        } else if (result.code == ResultCode.SESSION_CHANGED) {
-            status.setText(R.string.browse_session_changed);
-        } else if (!result.success) {
-            status.setText(result.message == null || result.message.isEmpty()
+    private boolean showResultStatus(View view, TextView status, ApiResult<?> result) {
+        boolean loaded = result != null && result.success;
+        status.setVisibility(loaded ? View.GONE : View.VISIBLE);
+        view.findViewById(R.id.browse_refresh).setVisibility(result != null && !loaded ? View.VISIBLE : View.GONE);
+        if (loaded) return true;
+        if (result == null) status.setText(R.string.browse_loading);
+        else if (result.code == ResultCode.SESSION_CHANGED) status.setText(R.string.browse_session_changed);
+        else status.setText(result.message == null || result.message.isEmpty()
                     ? getString(R.string.browse_load_failed) : result.message);
-        } else {
-            status.setText("");
-            return true;
-        }
         return false;
     }
 
-    private String activitySummary(EventView item, boolean student) {
-        EventRecord event = item.event;
-        String endPattern = BrowsePresentation.format(event.startAt, DATE)
-                .equals(BrowsePresentation.format(event.endAt, DATE)) ? TIME : DATE_TIME;
-        return getString(R.string.browse_activity_summary, event.title,
-                BrowsePresentation.format(event.startAt, TIME),
-                BrowsePresentation.format(event.endAt, endPattern),
-                event.location, categoryLabel(event.category), statusLabel(item),
-                registrationLabel(item, student));
+    private String endPattern(EventRecord event) {
+        return BrowsePresentation.format(event.startAt, DATE).equals(BrowsePresentation.format(event.endAt, DATE))
+                ? TIME : DATE_TIME;
     }
 
     private String registrationLabel(EventView item, boolean student) {
@@ -263,7 +300,10 @@ public final class BrowseFragment extends Fragment {
             case ENDED: return getString(R.string.browse_ended);
             case STARTED: return getString(R.string.browse_started);
             case REGISTRATION_CLOSED: return getString(R.string.browse_registration_closed);
-            default: return getString(R.string.browse_upcoming);
+            default:
+                if (item.registration.state != ModuleValue.State.READY) return getString(R.string.browse_upcoming);
+                if (item.registration.data.myStatus == RegistrationStatus.REGISTERED) return getString(R.string.browse_registered);
+                return getString(item.registration.data.remainingCapacity == 0 ? R.string.browse_full : R.string.browse_can_register);
         }
     }
 
@@ -279,6 +319,7 @@ public final class BrowseFragment extends Fragment {
         long userId = timeline.viewer.userId;
         Set<String> interests = readInterests(userId);
         view.findViewById(R.id.browse_recommendations).setVisibility(View.VISIBLE);
+        showRecommendations(view);
         view.findViewById(R.id.browse_edit_interests)
                 .setOnClickListener(button -> editInterests(userId, interests));
         LinearLayout recommendations = view.findViewById(R.id.browse_recommendation_rows);
@@ -298,10 +339,17 @@ public final class BrowseFragment extends Fragment {
             return;
         }
         for (EventView item : matches) {
-            addActivity(recommendations, item, getString(R.string.browse_recommendation,
-                    item.event.title, BrowsePresentation.format(item.event.startAt, DATE_TIME),
+            addActivity(recommendations, item, true, getString(R.string.browse_recommendation_reason,
                     categoryLabel(item.event.category)));
         }
+    }
+
+    private void showRecommendations(View view) {
+        view.findViewById(R.id.browse_recommendation_body).setVisibility(recommendationsOpen ? View.VISIBLE : View.GONE);
+        TextView toggle = view.findViewById(R.id.browse_recommendation_toggle);
+        toggle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, recommendationsOpen
+                ? com.example.campusevents.platform.R.drawable.campus_icon_clear
+                : com.example.campusevents.platform.R.drawable.campus_icon_down, 0);
     }
 
     private void editInterests(long userId, Set<String> current) {
@@ -366,17 +414,21 @@ public final class BrowseFragment extends Fragment {
         return label;
     }
 
-    private void addActivity(LinearLayout container, EventView item, String text) {
-        Button button = new Button(requireContext(), null, android.R.attr.borderlessButtonStyle);
-        button.setAllCaps(false);
-        button.setText(text);
-        button.setGravity(android.view.Gravity.START | android.view.Gravity.CENTER_VERTICAL);
-        button.setOnClickListener(view -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, item.event.id)));
-        container.addView(button, new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    private void addActivity(LinearLayout list, EventView item, boolean student, String recommendation) {
+        EventRecord event = item.event;
+        String time = BrowsePresentation.format(event.startAt, recommendation.isEmpty() ? TIME : DATE_TIME)
+                + " – " + BrowsePresentation.format(event.endAt, endPattern(event));
+        CampusListRow.Tone tone = BrowsePresentation.status(item) == BrowsePresentation.Status.CANCELLED
+                ? CampusListRow.Tone.WARNING
+                : item.registration.state == ModuleValue.State.READY && item.registration.data.canRegister
+                    ? CampusListRow.Tone.POSITIVE : CampusListRow.Tone.NEUTRAL;
+        CampusListRow.add(list, event.title, categoryLabel(event.category), statusLabel(item), tone,
+                time + " · " + event.location, recommendation.isEmpty() ? registrationLabel(item, student) : recommendation,
+                view -> navigator.open(Route.event(ScreenKey.EVENT_DETAIL, event.id)));
     }
 
     @Override public void onDestroyView() {
+        if (getView() != null) getView().removeCallbacks(searchRequest);
         dismissInterests();
         if (subscription != null) {
             subscription.unsubscribe();

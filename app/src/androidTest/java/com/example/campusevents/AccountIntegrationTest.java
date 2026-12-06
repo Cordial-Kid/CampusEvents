@@ -34,12 +34,13 @@ public class AccountIntegrationTest {
         originalUser = before == null ? null : before.userId;
         await(graph.platform.sessionApi().logout());
         scenario = ActivityScenario.launch(MainActivity.class);
-        waitFor(a -> a.findViewById(R.id.shell_register).getVisibility() == View.VISIBLE);
+        waitFor(a -> a.findViewById(R.id.shell_identity).isEnabled());
     }
 
     @Test public void registerValidateLogoutAndLoginAgainThroughRealScreens() throws Exception {
         String username = "user_" + Long.toString(System.nanoTime(), 36);
-        scenario.onActivity(a -> a.findViewById(R.id.shell_register).performClick());
+        onView(withId(R.id.shell_identity)).perform(click());
+        onView(withText(R.string.shell_register)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
         onView(withId(R.id.shell_auth_username)).perform(replaceText(username));
         onView(withId(R.id.shell_auth_display)).perform(replaceText("新注册同学"));
         onView(withId(R.id.shell_auth_password)).perform(replaceText("NewStudent123!"));
@@ -52,13 +53,16 @@ public class AccountIntegrationTest {
         onView(withId(R.id.shell_auth_submit)).perform(scrollTo(), click());
         waitFor(a -> "新注册同学 · 学生".contentEquals(((TextView) a.findViewById(R.id.shell_account_name)).getText()));
         createdUser = await(graph.platform.sessionApi().current()).user.userId;
-        scenario.onActivity(a -> assertEquals(View.GONE, a.findViewById(R.id.shell_admin).getVisibility()));
+        scenario.onActivity(a -> assertFalse(((com.google.android.material.bottomnavigation.BottomNavigationView) a.findViewById(R.id.shell_navigation))
+                .getMenu().findItem(R.id.shell_admin).isVisible()));
         scenario.recreate();
         waitFor(a -> "新注册同学 · 学生".contentEquals(((TextView) a.findViewById(R.id.shell_account_name)).getText()));
-        scenario.onActivity(a -> a.findViewById(R.id.shell_logout).performClick());
+        onView(withId(R.id.shell_identity)).perform(click());
+        onView(withText(R.string.shell_logout)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
         onView(withId(android.R.id.button1)).perform(click());
-        waitFor(a -> a.findViewById(R.id.shell_login).getVisibility() == View.VISIBLE);
-        scenario.onActivity(a -> a.findViewById(R.id.shell_login).performClick());
+        waitFor(a -> getLoginText(a).contentEquals(((TextView) a.findViewById(R.id.shell_account_name)).getText()));
+        onView(withId(R.id.shell_identity)).perform(click());
+        onView(withText(R.string.shell_login)).inRoot(androidx.test.espresso.matcher.RootMatchers.isDialog()).perform(click());
         onView(withId(R.id.shell_auth_username)).perform(replaceText(username.toUpperCase(java.util.Locale.ROOT)));
         onView(withId(R.id.shell_auth_password)).perform(replaceText("Wrong123!"));
         androidx.test.espresso.Espresso.closeSoftKeyboard(); onView(withId(R.id.shell_auth_submit)).perform(scrollTo(), click());
@@ -80,6 +84,8 @@ public class AccountIntegrationTest {
             return null;
         }));
     }
+    private String getLoginText(MainActivity activity) { return activity.getString(R.string.shell_login); }
+
     private void waitFor(Predicate<MainActivity> check) {
         long end = SystemClock.uptimeMillis() + 20000;
         while (SystemClock.uptimeMillis() < end) {
